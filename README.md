@@ -4,9 +4,11 @@ A turn-based strategy game for one player against a computer opponent. There is 
 
 You play **Blue** against **Red** on a diamond-shaped island crossed by three lanes, a river and patches of jungle. Each side trains soldiers and builders, gathers food and stone, builds farms, mines, fortresses and barracks, and tries to destroy the other side's nexus. Both sides give their orders in secret, and the orders play out at the same moment.
 
+[Play Rhombus war online](https://frantracer.github.io/strategy-game-frantracer/)
+
 ## Running it
 
-Open `Rhombus war.html` in a modern browser. Keep the `assets/` directory next to the HTML file so the artwork loads.
+Open `index.html` in a modern browser. Keep the `assets/` directory next to the HTML file so the artwork loads.
 
 - The only network request is for two Google Fonts (Lilita One and Nunito Sans). Without a connection the page falls back to system fonts.
 - The game is saved to `localStorage` under the key `rhombus-war-1` and resumes when you reopen the page.
@@ -31,7 +33,7 @@ The full rules are also inside the game, under the **Rules** button.
 
 ## Code layout
 
-The game code lives in `Rhombus war.html`, in this order:
+The game code lives in `index.html`, in this order:
 
 1. **Styles** (`<style>` blocks). CSS custom properties hold the palette, using `light-dark()` for theming. Media queries switch to a phone layout below 1000 px and 600 px, where the order panel becomes a fixed dock at the bottom.
 2. **Markup.** It contains the score cards (`#s0`, `#s1`), the turn and clock, the SVG board (`#board`), the order panel (`#panel` / `#dock`) and three `<dialog>`s: Rules, History and New game.
