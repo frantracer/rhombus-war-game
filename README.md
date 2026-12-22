@@ -2,7 +2,7 @@
 
 A turn-based strategy game for one player against a computer opponent. There is no build step, no dependencies to install and no server.
 
-You play **Blue** against **Red** on a diamond-shaped island crossed by three lanes, a river and patches of jungle. Each side trains soldiers and builders, gathers food and stone, builds farms, mines, fortresses and barracks, and tries to destroy the other side's nexus. Both sides give their orders in secret, and the orders play out at the same moment.
+You play **Blue** against **Red** on a square island crossed by three lanes, a river and patches of jungle. Each side trains soldiers and builders, gathers food and stone, builds farms, mines, fortresses and barracks, and tries to destroy the other side's nexus. Both sides give their orders in secret, and the orders play out at the same moment.
 
 [Play Rhombus war online](https://frantracer.github.io/strategy-game-frantracer/)
 
@@ -42,7 +42,7 @@ The game code lives in `index.html`, in this order:
 
 ### The map
 
-The board is a 5×5 grid of nodes, `id(i,j) = i*5 + j`, drawn rotated 45° to make a rhombus.
+The board is a 5×5 grid of nodes, `id(i,j) = i*5 + j`, with Blue at the bottom left and Red at the top right.
 
 - `HOME = [0, 24]`: the Blue nexus is at `(0,0)` and the Red nexus at `(4,4)`.
 - Nodes connect to their orthogonal neighbours. The main diagonal (`i == j`) is also linked, which makes the **mid lane**.
@@ -110,7 +110,7 @@ The AI's code is in `policy`, `score`, `rollout` and `think`.
 
 - **Sprites.** The `assets/` folder holds standalone SVG images. Team pieces have `-blue` and `-red` variants. `frames` matches each image’s viewBox and `ART` loads it with an SVG `<image>` element. `icon()` wraps a sprite for HTML buttons and score cards.
 - **Board rendering.** `draw()` rebuilds the whole SVG on each change: the terrain (`land()`), the nodes sorted by depth, the order arrows (`arrows()`, with solid blue for soldiers and dotted orange for builders), the unit tokens with count badges, and the controls (move arrows from `steers()`, cancel crosses, barracks training bubbles and the nexus order bubble).
-- **Two projections.** On a wide screen the board is a landscape rhombus. In a narrow container (`tall`) it becomes a portrait rhombus, and `measure()` resizes it to fit the space between the score cards and the dock. A `ResizeObserver` keeps it in step.
+- **Square map.** The SVG scales uniformly to fit the available space on desktop and mobile.
 - **HUD.** `hud()` renders both score cards. `forecast()` shows your resources after this turn's orders and next turn's expected total. For Red, which keeps its orders secret, the card shows only income.
 - **Input.** Click or tap a unit to select every unit of that kind on its node, free ones first. Use −/+ to send fewer or more. Then tap an arrow or a glowing node to move them, or a build button to build. Nodes are focusable `role="button"` elements, so Enter or Space selects, and Escape cancels the selection.
 - **Playing a turn.** The *End turn* handler asks the AI for its plan and calls `resolve`. It then animates the turn in stages: units move halfway, path-clash bursts appear, the moves finish, then node fights and nexus hits show. Finally it commits the new state, adds an entry to the log and saves.
