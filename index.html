@@ -66,7 +66,7 @@ text{font-family:"Lilita One","Arial Black",sans-serif}
 #orders{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 #orders li{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding-left:12px;min-height:44px;font-weight:600;font-size:15px}
 #orders svg{width:30px;height:30px;flex:none}#orders .soldier,#orders .builder{padding-left:6px;border-left:5px solid var(--blue)}#orders .builder{border-left:5px dotted #e2690c}#orders span{flex:1}#orders button{background:none;color:light-dark(#b3231a,#ff9a90);font-weight:800;padding:0 14px}
-[data-k],[data-x],[data-m],[data-b]{pointer-events:all;cursor:pointer}[data-k]:hover,[data-x]:hover,[data-m]:hover{filter:brightness(1.12)}
+[data-k],[data-x],[data-b]{pointer-events:all;cursor:pointer}[data-k]:hover,[data-x]:hover:hover{filter:brightness(1.12)}
 .end{display:grid;grid-template-columns:1fr auto auto;gap:8px}
 #go{background:var(--gold);color:#12343a;font:22px "Lilita One",sans-serif;min-height:54px}
 #clear,#new{background:var(--soft);padding:0 10px;font-weight:800;font-size:15px}
@@ -158,7 +158,7 @@ body{padding:0}#left{height:calc(100dvh - 8px);min-height:0}
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Controls.</b> Tap a soldier or builder on the map, then an arrow or a glowing node. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Tap the red × on an order to cancel it. The nexus harvests food unless you choose something else.</p></div></dialog>
+<p><b>Controls.</b> Tap a soldier or builder on the map, then a glowing node. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Tap the red × on an order to cancel it. The nexus harvests food unless you choose something else.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -425,18 +425,16 @@ const ARROW={soldier:{c:'var(--blue)',dash:''},builder:{c:'#e2690c',dash:'stroke
 let crosses=''; // cancel buttons, drawn above the units so nothing covers them
 function arrows(){ // soldiers: solid blue. builders: dotted orange. Side by side when both take the same path
   const m={};let h='';crosses='';
+  if(picked.size)return h;
   for(const u of S.u)if(u.p==ME&&plan.ord[u.id]?.to!=null)(m[[u.n,plan.ord[u.id].to,u.t]]??=[]).push(u.id);
   for(const[k,ids]of Object.entries(m)){
     const[f,t,ty]=k.split(','),both=m[[f,t,ty=='soldier'?'builder':'soldier']],o=both?(ty=='soldier'?-16:16):0,A=ARROW[ty];
-    const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),q=t=>[a[0]+dx*t-dy/l*o,a[1]+dy*t+dx/l*o],e=q(1-24/l),s=q(26/l),d=Math.atan2(dy,dx)*180/Math.PI,M=q(.42),z=o>0?27:-27; // the cancel button sits beside the unit icon
-    h+=`<g ${picked.size?'':`data-x="${ids}"`}><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${A.c}" stroke-width="8" stroke-linecap="round" ${A.dash}/><path d="M12 0L-10-13V13z" fill="${A.c}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
-      +`<circle cx="${M[0]}" cy="${M[1]}" r="16" fill="#fff" stroke="${A.c}" stroke-width="3"/>${g(M[0],M[1]+4,.5,ART[ty](0))}${ids.length>1?`<g transform="translate(${M[0]+dx/l*25} ${M[1]+dy/l*25}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}</g>`;
-    crosses+=cross(M[0]-dy/l*z,M[1]+dx/l*z,ids,22)}
+    const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),q=t=>[a[0]+dx*t-dy/l*o,a[1]+dy*t+dx/l*o],e=q(1-24/l),s=q(26/l),d=Math.atan2(dy,dx)*180/Math.PI,M=[(s[0]+e[0])/2,(s[1]+e[1])/2];
+    h+=`<g data-x="${ids}"><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${A.c}" stroke-width="8" stroke-linecap="round" ${A.dash}/><path d="M12 0L-10-13V13z" fill="${A.c}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+      +`${ids.length>1?`<g transform="translate(${M[0]+dx/l*25} ${M[1]+dy/l*25}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}</g>`;
+    crosses+=cross(...M,ids,22)}
   return h;
 }
-// big arrow buttons on every path the selected units can take
-const steers=()=>!picked.size?'':targets().filter(n=>(!tall||mineAt(n).length)&&![...picked].every(i=>plan.ord[i]?.to==n)).map(n=>{const a=at(sel),b=at(n),k=S.u.some(u=>u.n==sel&&plan.ord[u.id]?.to==n)?.72:.4,x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k,d=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
-  return`<g data-m="${n}" transform="translate(${x} ${y})"><title>Move to ${NODES[n].name}</title><circle r="27" fill="transparent"/><circle r="18" fill="${ARROW[selT].c}" stroke="#fff" stroke-width="3"/><path d="M-5-8L5 0-5 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${d})"/></g>`}).join('');
 const ghosts=()=>S.u.filter(u=>u.p==ME&&plan.ord[u.id]?.build).map(u=>{const[x,y]=at(u.n);return cross(x-26,y-44,u.id)}).join('');
 // a soldier button on each of your barracks: tap to train, tap again to stop
 const barBubbles=()=>bars(S,ME).map(n=>{const on=plan.tr.includes(n);if(!on&&(picked.size||!afford('soldier')))return'';const[x,y]=at(n);
@@ -456,7 +454,7 @@ function draw(){
     +`<ellipse cy="4" rx="${nx<0?33:50}" ry="${nx<0?24:32}" fill="#0002"/><ellipse rx="${nx<0?33:50}" ry="${nx<0?24:32}" fill="${b?`color-mix(in srgb,${COL[b.p]} 45%,#fff2c8)`:'#fff2c8'}" stroke="${n===sel?'var(--gold)':'#a98a4c'}" stroke-width="${n===sel?7:2.500}"/>`
     +(goal.has(n)?`<ellipse rx="39" ry="29" fill="#ffda54" stroke="#674319" stroke-width="10"/><ellipse class="go" rx="39" ry="29" fill="none" stroke="#ffbf13" stroke-width="6"/><ellipse rx="32" ry="22" fill="none" stroke="#fff9cd" stroke-width="3"/>`:'')
     +(nx>=0?g(0,-16,1,ART.nexus(nx))+`<rect x="-37" y="-92" width="74" height="15" rx="5" fill="#12343a"/>`+Array.from({length:MAXHP},(_,k)=>`<rect x="${-34+k*14}" y="-89" width="12" height="9" rx="2" fill="${k<S.hp[nx]?(nx?'#ff6b5e':'#6fa0ff'):'#ffffff30'}"/>`).join(''):b?g(0,-16,1.1,ART[b.t](b.p))+(GUARD[b.t]?'':`<text x="-26" y="-24" font-size="19" text-anchor="middle" fill="#fff" stroke="${COL[b.p]}" stroke-width="5" paint-order="stroke">+${N.site==b.t?2:1}</text>`):pb?`<g opacity=".55">${g(0,-16,1.1,ART[pb](0))}</g>`:N.site?g(0,0,0.78,ART[N.site=="farm"?"food":"stone"]()):'')+`</g></g>`}).join('');
-  o+=`<g pointer-events="none"><g id="arr">${arrows()}</g><g id="units">${unitsSvg()}</g><g id="ctl">${busy||S.over!=null?'':nexusBubble()+barBubbles()+ghosts()+crosses+steers()}</g><g id="fx"></g></g>`;
+  o+=`<g pointer-events="none"><g id="arr">${arrows()}</g><g id="units">${unitsSvg()}</g><g id="ctl">${busy||S.over!=null?'':nexusBubble()+barBubbles()+ghosts()+crosses}</g><g id="fx"></g></g>`;
   board.innerHTML=o;
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
@@ -539,7 +537,7 @@ function choose(n){
 const idle=()=>!busy&&S.over==null;
 board.addEventListener('click',e=>{
   if(!idle())return;const f=q=>e.target.closest(`[data-${q}]`)?.dataset[q];
-  if(f('m')!=null)return move(+f('m'));if(f('x')!=null)return cancel(f('x'));if(f('b')!=null)return drill(+f('b'));
+  if(f('x')!=null)return cancel(f('x'));if(f('b')!=null)return drill(+f('b'));
   if(f('k')!=null){const[n,t]=f('k').split(',');return picked.size&&ADJ[sel].includes(+n)?move(+n):grab(+n,t)}
   if(f('n')!=null)return choose(+f('n'));stop();sel=null;draw();
 });
