@@ -238,7 +238,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap a glowing destination. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Crowded routes show unit counts on one arrow per destination. Tap a count to cancel that group or a single-type arrow to cancel its move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus harvests food unless you choose something else.</p></div></dialog>
+<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap a glowing destination. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Each unit type has its own arrow. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus harvests food unless you choose something else.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -530,40 +530,29 @@ board.addEventListener('pointerleave',()=>focusOrders(null));
 board.addEventListener('focusin',previewOrders);
 board.addEventListener('focusout',()=>focusOrders(null));
 
-function routeBadge(x,y,ty,ids){
-  return `<g data-x="${ids}" transform="translate(${x} ${y})"><title>Cancel movement of ${ids.length} ${ty}${ids.length===1?'':'s'}</title>
-    <rect x="-26" y="-15" width="52" height="30" rx="14" fill="white" stroke="${ARROW[ty].c}" stroke-width="3"/>
-    ${g(-11,4,.43,ART[ty](ME))}<text x="10" y="7" text-anchor="middle" font-size="19" font-weight="bold" fill="#12343a">${ids.length}</text></g>`;
-}
 function arrows(){
   const m={};let h='';
   if(picked.size)return h;
   for(const u of S.u)if(u.p==ME&&plan.ord[u.id]?.to!=null)(m[[u.n,plan.ord[u.id].to,u.t]]??=[]).push(u.id);
-  const counts={};
-  for(const key in m){const f=key.split(',')[0];counts[f]=(counts[f]||0)+1}
   for(const[k,ids]of Object.entries(m)){
-    const[f,t,ty]=k.split(','),other=m[[f,t,ty=='soldier'?'builder':'soldier']];
-    const compact=counts[f]>=3;
-    if(compact&&other&&ty=='builder')continue;
-    const reverse=m[[t,f,'soldier']]||m[[t,f,'builder']];
-    const o=(reverse?36:0)+(other&&!compact?(ty=='soldier'?-16:16):0);
-    const A=compact&&other?{c:'#33495b',dash:''}:ARROW[ty];
-    const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),q=t=>[a[0]+dx*t-dy/l*o,a[1]+dy*t+dx/l*o];
-    // Reserve room for the round tail and projecting tip, even on short portrait links.
-    const inset=Math.min(48,(l-44)/2);
-    const s=q((inset+6)/l),e=q(1-(inset+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
-    const M=q(.5-Math.min(12,(l-2*inset)/5)/l);
-    // Keep wide count badges beside the shaft when they would hide the tip.
-    if(compact&&l-2*inset<92){
-      const offset=other?48:36;
-      M[0]-=dy/l*offset;M[1]+=dx/l*offset;
-    }
-    h+=`<g data-from="${f}"><g ${compact&&other?'':`data-x="${ids}"` }><title>${compact&&other?'Tap a unit count to cancel':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${A.c}" stroke-width="8" stroke-linecap="round" ${A.dash}/><path d="M12 0L-6-10V10z" fill="${A.c}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+    const[f,t,ty]=k.split(','),A=ARROW[ty];
+    const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+    // Vertical lanes stay on the same screen side. Horizontal and diagonal
+    // lanes follow the direction of travel, with soldiers on the left.
+    const soldier=ty=='soldier',other=soldier?'builder':'soldier';
+    const side=dx===0?Math.sign(dy): -1;
+    const opposing=m[[t,f,dx===0?ty:other]];
+    const gap=opposing&&(dx===0?dy>0:dx<0)?46:16;
+    const o=side*(soldier?gap:-gap);
+    const q=r=>[a[0]+dx*r-dy/l*o,a[1]+dy*r+dx/l*o];
+    // Leave space below the units for shields and above buildings for flags.
+    const clearance=(n,vy)=>vy<0&&S.b[n]?68:vy>0&&HOME.includes(+n)?66:56;
+    const start=clearance(f,dy),end=clearance(t,-dy);
+    const s=q((start+6)/l),e=q(1-(end+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
+    const M=q((start+Math.max(3,(l-start-end)/2-10))/l);
+    h+=`<g data-from="${f}"><g data-x="${ids}"><title>Cancel movement order</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${A.c}" stroke-width="8" stroke-linecap="round" ${A.dash}/><path d="M12 0L-6-10V10z" fill="${A.c}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
       +`</g>`;
-    if(compact){
-      h+=routeBadge(M[0],M[1]-(other?16:0),ty,ids);
-      if(other)h+=routeBadge(M[0],M[1]+16,'builder',other);
-    }else h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
+    h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
     h+='</g>';
   }
   return h;
