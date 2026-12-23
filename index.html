@@ -94,6 +94,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 #node-units,#units-empty{height:88px}
 #units-empty:not([hidden]){display:grid;place-items:center}
 #units .ordered,.unit-card.ordered>button>svg{opacity:.65}
+.mobile-picked{display:none}
 .unit-card{position:relative;display:flex}
 #dock .unit-card > button{border-radius:12px}
 #dock .unit-card:has(.unit-count) > button{padding-bottom:34px}
@@ -114,7 +115,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 @media(max-width:600px){main{padding:4px 6px 0}#board{width:calc(100% + 12px);margin-inline:-6px}#side{gap:4px;margin-top:5px}.score{gap:6px}#board{margin-top:0}main{gap:10px}.score{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.score{position:relative}.side header{padding:2px 8px;gap:4px}.side .hp i{display:none}.hp::before{content:'◆'}#side svg{width:18px;height:18px}.res{padding:2px 2px 0}.res>span{gap:2px;font-size:14px}.res svg{width:20px;height:20px}.res b{font-size:18px}.own{padding:1px 2px 2px}.own li{font-size:14px;gap:0}.own svg{width:18px;height:18px}}
 @media(max-width:999px){#mine{display:none}#panel{padding:0;background:none}
 /* one screen: the map fills and is centred in the space between the scores and the dock */
-main{padding-bottom:0;gap:0}#left{height:calc(100dvh - var(--dock,232px) - 14px);min-height:340px;display:flex;flex-direction:column}#board{flex:1 1 0;height:0;min-height:0;margin-top:4px}body{padding-bottom:var(--dock,232px)}
+main{padding-bottom:0;gap:0}#left{height:calc(100dvh - var(--dock,150px) - 14px);min-height:340px;display:flex;flex-direction:column}#board{flex:1 1 0;height:0;min-height:0;margin-top:4px}body{padding-bottom:var(--dock,150px)}
 #dock{position:fixed;z-index:5;margin-top:0;inset:auto 0 0;gap:5px;background:var(--card);padding:5px 8px calc(6px + env(safe-area-inset-bottom,0px));border-radius:14px 14px 0 0;box-shadow:0 -3px 12px #0005}
 #go{min-height:44px;font-size:20px}
 }
@@ -130,7 +131,7 @@ button:active:enabled{transform:translateY(1px)}
 @media(max-width:999px){
 main{padding:max(6px,env(safe-area-inset-top)) 6px 0}
 #panel{box-shadow:none}
-#left{height:calc(100dvh - var(--dock,232px) - max(6px,env(safe-area-inset-top)))}
+#left{height:calc(100dvh - var(--dock,150px) - max(6px,env(safe-area-inset-top)))}
 #dock{padding:7px 9px max(9px,env(safe-area-inset-bottom));gap:7px;border-radius:21px 21px 0 0}
 #go{min-height:48px}
 }
@@ -219,7 +220,21 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 @media(max-width:999px){
 .brand,.caption{display:none}
 #panel{border:0;box-shadow:none}
-#dock{background:var(--card)}
+#dock{background:var(--card);grid-template-rows:34px 48px 48px;gap:4px;padding:5px 7px max(5px,env(safe-area-inset-bottom))}
+#node-units,#units-empty{height:auto}
+#dock .menu-row{min-height:48px}
+#dock .menu-empty{padding:4px;font-size:13px}
+#dock .node-details{overflow:auto;align-content:safe center}
+#dock #node-units{height:48px;overflow-x:auto;scrollbar-width:thin}
+#dock .unit-card{min-width:80px}
+#dock .unit-card:has(.unit-count){flex:2;min-width:184px}
+#dock .unit-card:has(.unit-count)>button{padding:2px 42px}
+#dock .unit-count{inset:1px;display:flex;justify-content:space-between;border:0;pointer-events:none}
+#dock .unit-count b{display:none}
+#dock .unit-count button{pointer-events:auto;width:41px;min-height:44px;background:#ffffff0d;font-size:21px}
+#dock .unit-count button:first-child{border-radius:11px 0 0 11px;border-right:1px solid #ffffff30}
+#dock .unit-count button:last-child{border-radius:0 11px 11px 0;border-left:1px solid #ffffff30}
+.mobile-picked{display:inline}
 #turn{gap:5px;font-size:13px}
 #go:after{display:none}
 .side header b,.hp,.own li{font-size:12px}
@@ -668,7 +683,7 @@ function panel(){
     const life=garrisonLife(n,p,count);
     const selected=p==ME&&picked.size>0&&selT==t;
     const quantity=selected&&pl.length>1?`<div class="unit-count"><button id="a-less" data-adjust="-1" aria-label="Send one fewer" ${off||picked.size<2?'disabled':''}>−</button><b aria-live="polite">${picked.size}</b><button id="a-more" data-adjust="1" aria-label="Send one more" ${off||picked.size>=pl.length?'disabled':''}>+</button></div>`:'';
-    return `<div class="unit-card ${orderClass(n,p,t,selected)}">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
+    return `<div class="unit-card ${orderClass(n,p,t,selected)}">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${quantity?`<span class="mobile-picked" aria-live="polite">${picked.size}/</span>`:""}${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
   })).join('');
   $('nx').hidden=n!==HOME[ME];
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
@@ -783,6 +798,10 @@ function boot(d){
   if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(d?.S?.u){S=useSites(d.S);log=d.log||[];level=d.level??1;lastNexus=d.lastNexus??null;plan=nextPlan();if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
   draw();
+  // Trim the outer margin on phones, keeping both nexus health bars visible.
+  const phone=matchMedia('(max-width:600px)');
+  const fitBoard=()=>board.setAttribute('viewBox',phone.matches?'14 14 896 896':'0 0 924 924');
+  phone.addEventListener('change',fitBoard);fitBoard();
   // Reserve space for every visible control.
   const dk=new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock',($('dock').offsetHeight)+'px')});dk.observe($('dock'));
 }
