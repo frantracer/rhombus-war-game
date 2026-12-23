@@ -240,7 +240,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap a glowing destination. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Each unit type has its own arrow. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus harvests food unless you choose something else.</p></div></dialog>
+<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap a glowing destination. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Each unit type has its own arrow. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus repeats its last order each turn. If you cannot afford it, the nexus harvests food instead.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -450,7 +450,16 @@ function think(S,p,level){
 <script>
 {
 const $=i=>document.getElementById(i),board=$('board'),ME=0,AI=1,COL=['var(--blue)','var(--red)'],WHO=['You','Red'];
-const fresh=()=>({...emptyPlan(),nx:{k:'food',c:1}}); // the nexus harvests food unless told otherwise
+const fresh=()=>({...emptyPlan(),nx:{k:'food',c:1}});
+let lastNexus=null;
+function nextPlan(){
+  const next=fresh();
+  if(lastNexus){
+    const cost=planCost({...next,nx:lastNexus});
+    if(cost.f<=S.f[ME]&&cost.s<=S.s[ME])next.nx={...lastNexus};
+  }
+  return next;
+}
 let S=newGame(),plan=fresh(),sel=HOME[ME],selT=null,picked=new Set(),level=1,log=[],busy=false;
 const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -711,7 +720,7 @@ document.addEventListener('click',e=>{
 });
 $('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';$('dNew').showModal()};
 $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
-  pinnedOrders=null;level=+b.dataset.l;S=newGame();plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save()};
+  pinnedOrders=null;level=+b.dataset.l;S=newGame();lastNexus=null;plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save()};
 
 // ---------- Playing a turn ----------
 const wait=ms=>new Promise(r=>setTimeout(r,slow?ms:0));
@@ -748,17 +757,17 @@ $('go').onclick=async()=>{
   set(true);await tween(380,k=>pos(.5+k/2));
   const hits=[0,1].filter(p=>ev.hits[p]);
   if(ev.fights.length||hits.length){fx.innerHTML=ev.fights.filter(c=>c.loss[0]+c.loss[1]).map(c=>burst(...at(c.n),c.loss)).join('')+hits.map(p=>{const[x,y]=at(HOME[p]);return`<text x="${x}" y="${y-54}" font-size="30" text-anchor="middle" fill="#fff" stroke="${COL[p]}" stroke-width="7" paint-order="stroke">Nexus -${ev.hits[p]}</text>`}).join('');await wait(850)}
-  S=next;log.unshift({t,m:tell(ev)});log=log.slice(0,40);plan=fresh();busy=false;draw();save();
+  S=next;log.unshift({t,m:tell(ev)});log=log.slice(0,40);lastNexus=plan.nx;plan=nextPlan();busy=false;draw();save();
 };
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 // ---------- Saving in this browser ----------
-const KEY='rhombus-war-1',state=()=>({S,log,level});
+const KEY='rhombus-war-1',state=()=>({S,log,level,lastNexus});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 function boot(d){
   if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(d?.S?.u){S=useSites(d.S);log=d.log||[];level=d.level??1;if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
+  if(d?.S?.u){S=useSites(d.S);log=d.log||[];level=d.level??1;lastNexus=d.lastNexus??null;plan=nextPlan();if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
   draw();
   // Reserve space for every visible control.
   const dk=new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock',($('dock').offsetHeight)+'px')});dk.observe($('dock'));
