@@ -78,6 +78,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 #dock .acts .l{grid-area:2/1/3/3}
 #dock .acts .c svg{width:12px;height:14px}
 #dock .acts .c{margin:0 1px 0 0}
+#dock .acts svg.shield{width:26px;height:24px;vertical-align:middle}
 #node-units,#units-empty{height:88px}
 #units-empty:not([hidden]){display:grid;place-items:center}
 .unit-card{position:relative;display:flex}
@@ -229,10 +230,11 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 </main>
 <dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red nexus from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
 <p><b>Each turn.</b> Give the nexus one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
-<p><b>Fighting.</b> Soldiers have 1 life and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
-<p><b>Builders.</b> Any unit can move to any neighbouring node. Builders from both sides that end a turn on the same node kill each other, one for one. In its owner's barracks, a builder survives one of them.</p>
-<p><b>Fortress.</b> Its owner's soldiers get 2 extra life inside, so it takes 3 attackers to kill one. It heals every turn.</p>
-<p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the nexus. All its owner's units get 1 extra life inside, builders too.</p>
+<p><b>Fighting.</b> Soldiers start with 1 shield and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
+<p><b>Builders.</b> Any unit can move to any neighbouring node. Builders from both sides that end a turn on the same node kill each other, one for one. A builder survives one attacker in friendly barracks and two in a friendly fortress.</p>
+<p><b>Gold shields.</b> The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
+<p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers to kill one. Shields refresh every turn.</p>
+<p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the nexus. All its owner's units get 1 extra shield inside, builders too.</p>
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
@@ -245,7 +247,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 // ---------- Rules: no drawing code here ----------
 const N=5, id=(i,j)=>i*N+j, HOME=[0,24], MAXHP=5, HARVEST=3, MAXTRAIN=1;
 const COST={soldier:{f:3,s:1},builder:{f:4,s:0},farm:{f:0,s:3},mine:{f:3,s:0},fort:{f:0,s:6},bar:{f:0,s:4}};
-const GUARD={fort:3,bar:2}, NAME={farm:'farm',mine:'mine',fort:'fortress',bar:'barracks'}; // GUARD: life of the owner's soldiers inside
+const GUARD={fort:3,bar:2}, NAME={farm:'farm',mine:'mine',fort:'fortress',bar:'barracks'}; // GUARD: life of the owner's units inside
 const lifeAt=(S,p,n)=>S.b[n]?.p==p&&GUARD[S.b[n].t]||1;
 const NODES=[],ADJ=[],EDGES=[];
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
@@ -331,15 +333,15 @@ function resolve(S0,plans){
     const left=[0,1].map(p=>q[p].length-loss[p]);
     for(const p of[0,1])if(left[p]&&!left[1-p]){
       const v=at.filter(u=>u.p!=p&&u.t=='builder');
-      // barracks also give builders 1 extra life, so each one takes 2 attackers
-      const k=S.b[n]?.t=='bar'&&S.b[n].p!=p?Math.min(v.length,left[p]>>1):v.length;kill(v,k);loss[1-p]+=k;
+      const defense=life(1-p);
+      const k=defense>1?Math.min(v.length,Math.floor(left[p]/defense)):v.length;
+      kill(v,k);loss[1-p]+=k;
       if(k==v.length&&S.b[n]&&S.b[n].p!=p){ev.lostB.push({n,t:S.b[n].t,p:1-p});S.b[n]=null}
     }
-    // builders of both sides left on one node kill each other one for one (2 life in their own barracks)
     const w=[0,1].map(p=>at.filter(u=>u.p==p&&u.t=='builder'&&!u.dead));
     if(w[0].length&&w[1].length){
-      const lf=p=>S.b[n]?.t=='bar'?lifeAt(S,p,n):1,d=Math.min(w[0].length*lf(0),w[1].length*lf(1));
-      for(const p of[0,1]){const k=Math.floor(d/lf(p));kill(w[p],k);loss[p]+=k}
+      const d=Math.min(w[0].length*life(0),w[1].length*life(1));
+      for(const p of[0,1]){const k=Math.floor(d/life(p));kill(w[p],k);loss[p]+=k}
     }
     if(loss[0]+loss[1]||(left[0]&&left[1]))ev.fights.push({n,loss});
   }
@@ -495,10 +497,20 @@ function land(){
 const badge=(x,y,c,p)=>c>1?`<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${COL[p]}" stroke-width="3"/><text x="${x}" y="${y+6}" font-size="17" text-anchor="middle" fill="#12343a">${c}</text>`:'';
 const token=(p,t,c)=>g(0,0,.9,ART[t](p))+badge(-16,-23,c,p);
 const spot=(p,t,n,both)=>{const[x,y]=at(n);return[x+(t=='soldier'?-21:23),y+(HOME.includes(n)?26:14)+(both&&p?-36:0)]};
+// Keep headcount separate from total life while defending this node.
+const garrisonLife=(n,p,count)=>lifeAt(S,p,n)*count;
+function strengthBadge(total){
+  return total?`<g transform="translate(0 26)" pointer-events="none">
+    <path d="M-18 -14H18V1Q18 12 0 19Q-18 12 -18 1Z" fill="#172332" stroke="#ffcf74" stroke-width="3"/>
+    <text y="7" text-anchor="middle" fill="#ffdf94" font-size="${total>99?14:20}">${total}</text></g>`:'';
+}
+function mapShield(n,p,count){
+  return S.b[n]?.p===p&&GUARD[S.b[n].t]?strengthBadge(garrisonLife(n,p,count)):'';
+}
 function unitsSvg(){
   const m={};for(const u of S.u)(m[u.n]??={})[u.p+u.t]=(m[u.n][u.p+u.t]||0)+1;
   let h='';for(const n in m){const ks=Object.keys(m[n]).sort().reverse(),both=new Set(ks.map(k=>k[0])).size>1;for(const k of ks){const[x,y]=spot(+k[0],k.slice(1),+n,both);const t=k.slice(1),me=+k[0]==ME,on=me&&picked.size&&sel==n&&selT==t;
-    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k])}</g>`}}
+    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k])}${mapShield(n,+k[0],m[n][k])}</g>`}}
   return h;
 }
 const ARROW={soldier:{c:'var(--blue)',dash:''},builder:{c:'#e2690c',dash:'stroke-dasharray="3 13"'}};
@@ -574,7 +586,10 @@ function draw(){
   const goal=new Set(targets()),order=[...NODES.keys()].sort((a,b)=>at(a)[1]-at(b)[1]);
   let o=land();
   o+=order.map(n=>{const[x,y]=at(n),N=NODES[n],b=S.b[n],pb=S.u.map(u=>u.p==ME&&u.n==n&&plan.ord[u.id]?.build).find(Boolean),nx=HOME.indexOf(n);
-    const cnt=[0,1].map(p=>['soldier','builder'].map(t=>[S.u.filter(u=>u.n==n&&u.p==p&&u.t==t).length,t]).filter(a=>a[0]).map(a=>(p?'red ':'your ')+a.join(' ')).join(', ')).filter(Boolean).join(', ');
+    const cnt=[0,1].map(p=>['soldier','builder'].map(t=>[S.u.filter(u=>u.n==n&&u.p==p&&u.t==t).length,t]).filter(a=>a[0]).map(([count,t])=>{
+      const life=garrisonLife(n,p,count);
+      return (p?'red ':'your ')+count+' '+t+', strength '+life;
+    }).join(', ')).filter(Boolean).join(', ');
     return`<g class="node" data-n="${n}" tabindex="0" role="button" aria-label="${N.name}${b?', '+(b.p?'red ':'your ')+NAME[b.t]:''}${N.site&&!b?', '+(N.site=='farm'?'wheat field':'rock'):''}${cnt?', '+cnt:''}${goal.has(n)?', move here':''}"><g transform="translate(${x} ${y})"><circle class="hit" r="62" fill="transparent"/>`
     +`<ellipse cy="4" rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="#354b42" opacity=".65"/><ellipse rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="${b?`color-mix(in srgb,${COL[b.p]} 45%,#fff2c8)`:'#fff2c8'}" stroke="${n===sel?'var(--gold)':'#876237'}" stroke-width="${n===sel?8:3.5}"/>`
     +(goal.has(n)?`<ellipse rx="39" ry="29" fill="#ffda54" stroke="#674319" stroke-width="10"/><ellipse class="go" rx="39" ry="29" fill="none" stroke="#ffbf13" stroke-width="6"/><ellipse rx="32" ry="22" fill="none" stroke="#fff9cd" stroke-width="3"/>`:'')
@@ -599,7 +614,7 @@ function hud(){
     const me=p==ME,now=me?F.now:{f:S.f[p],s:S.s[p]},add=me?F.add:income(S,p),num=t=>S.u.filter(u=>u.p==p&&u.t==t).length,blt=t=>S.b.filter(b=>b?.p==p&&b.t==t).length;
     const row=(k,q)=>{const n=now[q]+add[q];return`<span title="${me?`${k}: ${now[q]} to spend now, ${n} next turn`:`${k}: ${now[q]} now, +${add[q]} a turn`}">${icon(k)}<b>${now[q]}</b><span class="sr"> ${k} now, ${me?'next turn':'income'}</span>${me?`<em class="${add[q]?'':'zero'}">→ ${n}</em>`:gain(k,add[q])}</span>`};
     const li=(t,n,w)=>`<li class="${n?'':'none'}" title="${w}: ${n}">${icon(t,p)}<span>${n}</span><span class="sr"> ${w}</span></li>`;
-    $('s'+p).innerHTML=`<header><b>${me?'You':'Red · '+['Easy','Normal','Hard'][level]}</b><div class="hp" role="img" aria-label="Nexus life ${S.hp[p]} of ${MAXHP}" title="Nexus life">${Array.from({length:MAXHP},(_,k)=>`<i class="${k<S.hp[p]?'on':''}"></i>`).join('')}<span>${S.hp[p]}/${MAXHP}</span></div></header>
+    $('s'+p).innerHTML=`<header><b>${me?'You':'Red · '+['Easy','Normal','Hard'][level]}</b><div class="hp" role="img" aria-label="Nexus health ${S.hp[p]} of ${MAXHP}" title="Nexus health">${Array.from({length:MAXHP},(_,k)=>`<i class="${k<S.hp[p]?'on':''}"></i>`).join('')}<span>${S.hp[p]}/${MAXHP}</span></div></header>
     <div class="res">${row('food','f')}${row('stone','s')}</div>
     <ul class="own">${li('soldier',num('soldier'),'Soldiers')}${li('builder',num('builder'),'Builders')}${li('farm',blt('farm'),'Farms')}${li('mine',blt('mine'),'Mines')}${li('fort',blt('fort'),'Fortresses')}${li('bar',blt('bar'),'Barracks')}</ul>`;
   }
@@ -624,8 +639,8 @@ function panel(){
   $('node-info').textContent=n==null?'Select a location on the map'
     :n==HOME[ME]?'Your Nexus · Harvest resources or train units.'
     :n==HOME[AI]?'Red Nexus. Undefended soldiers here damage it each turn.'
-    :b?.t=='fort'?'Fortress. Defending soldiers have 3 life.'
-    :b?.t=='bar'?'Barracks. Defending units gain 1 life. Trains one soldier per turn.'
+    :b?.t=='fort'?'Fortress. Each friendly unit has 3 shields.'
+    :b?.t=='bar'?'Barracks. Defenders gain 1 shield each. Trains one soldier per turn.'
     :b? `${b.t=='farm'?'Farm':'Mine'}. Produces ${node.site==b.t?2:1} ${b.t=='farm'?'food':'stone'} per turn.`
     :node.site=='farm'?'Wheat field. Farms produce 2 food per turn here.'
     :node.site=='mine'?'Rock. Mines produce 2 stone per turn here.'
@@ -635,9 +650,10 @@ function panel(){
   $('node-units').innerHTML=[ME,AI].flatMap(p=>['soldier','builder'].map(t=>{
     const count=units.filter(u=>u.p==p&&u.t==t).length;
     if(!count)return '';
+    const life=garrisonLife(n,p,count);
     const selected=p==ME&&picked.size>0&&selT==t;
     const quantity=selected&&pl.length>1?`<div class="unit-count"><button id="a-less" data-adjust="-1" aria-label="Send one fewer" ${off||picked.size<2?'disabled':''}>−</button><b aria-live="polite">${picked.size}</b><button id="a-more" data-adjust="1" aria-label="Send one more" ${off||picked.size>=pl.length?'disabled':''}>+</button></div>`:'';
-    return `<div class="unit-card">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${count}`,selected,off||p==AI,p)}${quantity}</div>`;
+    return `<div class="unit-card">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
   })).join('');
   $('nx').hidden=n!==HOME[ME];
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
@@ -729,7 +745,11 @@ $('go').onclick=async()=>{
   const{S:next,ev}=resolve(S,[plan,foe]),t=S.turn;
   $('arr').innerHTML='';const U=$('units'),fx=$('fx');
   const mv=ev.moves.map(m=>({...m,a:spot(m.p,m.t,m.from),b:spot(m.p,m.t,m.to)}));
-  U.innerHTML=mv.map(()=>'<g></g>').join('');const els=[...U.children],set=al=>mv.forEach((m,i)=>els[i].innerHTML=(al?m.alive:m.n)?token(m.p,m.t,al?m.alive:m.n):'');
+  U.innerHTML=mv.map(()=>'<g></g>').join('');const els=[...U.children],set=al=>mv.forEach((m,i)=>{
+    const count=al?m.alive:m.n;
+    const shield=m.from===m.to?mapShield(m.from,m.p,count):'';
+    els[i].innerHTML=count?token(m.p,m.t,count)+shield:'';
+  });
   const pos=k=>mv.forEach((m,i)=>els[i].setAttribute('transform',`translate(${m.a[0]+(m.b[0]-m.a[0])*k} ${m.a[1]+(m.b[1]-m.a[1])*k})`));
   set(false);pos(0);await tween(380,k=>pos(k/2));
   if(ev.cross.length){fx.innerHTML=ev.cross.map(c=>{const a=at(c.a),b=at(c.b);return burst((a[0]+b[0])/2,(a[1]+b[1])/2,c.loss)}).join('');await wait(650);fx.innerHTML=''}

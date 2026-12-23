@@ -85,7 +85,7 @@ A **plan** (one per side, per turn) has this shape:
 2. **Move.** Every unit moves to its ordered neighbour, or stays put.
 3. **Path clashes.** Opposing units that swap places along the same edge fight on the path. Soldiers trade one for one, and any surplus soldiers kill the other side's builders.
 4. **Construction.** Buildings are finished *before* the node fights, so a new fortress protects at once. A build is refunded if the node is occupied, is a nexus, is contested by another build, or had enemy soldiers on it.
-5. **Node fights.** Damage is `min(count₀·life₀, count₁·life₁)`, where life comes from `lifeAt` (fortress 3, barracks 2, otherwise 1). Each side loses `⌊damage / life⌋` units. Surviving soldiers kill undefended enemy builders and then destroy the enemy building. In a barracks, each builder takes two attackers. Builders of both sides left on the same node then trade.
+5. **Node fights.** Damage is `min(count₀·life₀, count₁·life₁)`, where life comes from `lifeAt` (fortress 3, barracks 2, otherwise 1). Each side loses `⌊damage / life⌋` units. Surviving soldiers kill undefended enemy builders and then destroy the enemy building. Each friendly builder takes three attackers in a fortress or two in barracks, against either soldiers or builders. Builders of both sides left on the same node then trade.
 6. **Income and nexus damage.** Farms and mines pay out. A nexus with no defending soldier loses 1 life per attacking soldier on it.
 7. **Victory check.** The game is over when either nexus reaches 0, and it is a draw if both do.
 
