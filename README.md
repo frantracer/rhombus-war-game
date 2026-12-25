@@ -6,6 +6,8 @@ You play **Blue** against **Red** on a square island crossed by three lanes, a r
 
 [Play Rhombus war online](https://frantracer.github.io/strategy-game-frantracer/)
 
+![Turn 21 of Rhombus war showing Blue’s planned moves, both armies and buildings along the river](assets/turn-21.png)
+
 ## Running it
 
 Open `index.html` in a modern browser. Keep the `assets/` directory next to the HTML file so the artwork loads.
