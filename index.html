@@ -614,11 +614,10 @@ function arrows(preview=null){
     const[f,t,ty]=k.split(','),color=ARROW[ty];
     const dash=picked.size&&+f!==sel?'stroke-dasharray="3 13"':'';
     const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
-    // Vertical lanes stay on the same screen side. Horizontal and diagonal
-    // lanes follow the direction of travel, with soldiers on the left.
+    // Keep vertical and diagonal arrows on the same screen side as their units.
     const soldier=ty=='soldier',other=soldier?'builder':'soldier';
-    const side=dx===0?Math.sign(dy): -1;
-    const opposing=m[[t,f,dx===0?ty:other]];
+    const side=dy===0?-1:Math.sign(dy);
+    const opposing=m[[t,f,dy===0?other:ty]];
     const gap=opposing&&(dx===0?dy>0:dx<0)?46:16;
     const o=side*(soldier?gap:-gap);
     const q=r=>[a[0]+dx*r-dy/l*o,a[1]+dy*r+dx/l*o];
