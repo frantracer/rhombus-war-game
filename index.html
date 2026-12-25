@@ -691,6 +691,7 @@ const spanish={
   "at": "en",
   "Select a location on the map": "Selecciona un lugar del mapa",
   "Your Castle": "Tu castillo",
+  "Tap a node to move": "Pulsa un nodo para moverte",
   "Harvest resources or train units": "Recoge recursos o entrena unidades",
   "Red Castle": "Castillo rojo",
   "Undefended soldiers here damage it each turn": "Tus soldados aquí lo dañan cada turno",
@@ -1115,6 +1116,7 @@ function panel(){
   const n=sel,node=NODES[n],b=n==null?null:S.b[n],pl=pool();
   const info=$('node-info');
   if(rallyType)info.textContent=`Choose a meeting point for ${rallyType}s. Tap this building to clear it`;
+  else if(n===HOME[ME]&&picked.size)info.textContent='Tap a node to move';
   else if(n==null)info.textContent='Select a location on the map';
   else{
     const owner=HOME.indexOf(n);
@@ -1147,7 +1149,7 @@ function panel(){
     const quantity=selected&&pl.length>1?`<div class="unit-count"><button id="a-less" data-adjust="-1" aria-label="Send one fewer" ${off||picked.size<2?'disabled':''}>−</button><b aria-live="polite">${picked.size}</b><button id="a-more" data-adjust="1" aria-label="Send one more" ${off||picked.size>=pl.length?'disabled':''}>+</button></div>`:'';
     return `<div class="unit-card ${orderClass(n,p,t,selected)}">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${quantity?`<span class="mobile-picked" aria-live="polite">${picked.size}/</span>`:""}${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life,t)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
   })).join('');
-  $('nx').hidden=n!==HOME[ME];
+  $('nx').hidden=n!==HOME[ME]||picked.size>0;
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
     +recruit('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',c,off||!c&&!afford('soldier',back))+recruit('builder','builder','Builder',x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
   let h='';
