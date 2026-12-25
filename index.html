@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rhombus war</title>
-<meta name="claude:search" content="A turn-based strategy game on a square map with three lanes, a river and jungle, similar to a League of Legends map. You play blue against a red computer opponent: train soldiers and builders, harvest food and stone, build farms, mines, fortresses and barracks, and destroy the enemy nexus. Both sides give orders in secret and they play out at the same time. Illustrated island board with cartoon units.">
+<meta name="claude:search" content="A turn-based strategy game on a square map with three lanes, a river and jungle, similar to a League of Legends map. You play blue against a red computer opponent: train soldiers and builders, harvest food and stone, build farms, mines, fortresses and barracks, and destroy the enemy castle. Both sides give orders in secret and they play out at the same time. Illustrated island board with cartoon units.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:light dark;--sea:light-dark(#1d7f8c,#0f4650);--sea2:light-dark(#2c98a3,#165a65);--ink:light-dark(#12343a,#eef7f2);--card:light-dark(#fffdf4,#1a3438);--soft:light-dark(#e9efdf,#264a4e);--land:light-dark(#86b94f,#4f8045);--land2:light-dark(#6da33d,#416d3a);--cliff:light-dark(#8a6238,#573f2a);--road:light-dark(#f0dca0,#c4aa72);--tree:light-dark(#2f7a3d,#24573a);--tree2:light-dark(#3f9449,#2f6d43);--blue:#2456d6;--red:#d23329;--gold:#ffc93c}
@@ -315,7 +315,7 @@ dialog::backdrop{background:#030614bb}
 <p id="units-empty" class="menu-empty">No units</p>
 </div>
 <div class="menu-row">
-<div id="nx" class="acts" role="group" aria-label="Nexus order"></div>
+<div id="nx" class="acts" role="group" aria-label="Castle order"></div>
 <div id="bld" class="acts" role="group" aria-label="Build here"></div>
 <p id="commands-empty" class="menu-empty" hidden>No commands</p>
 </div>
@@ -323,18 +323,18 @@ dialog::backdrop{background:#030614bb}
 <div id="mine"><h2 style="font-size:20px;margin-bottom:6px">Your orders</h2><ul id="orders"></ul></div>
 </section>
 </main>
-<dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red nexus from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
-<p><b>Each turn.</b> Give the nexus one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
+<dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red castle from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
+<p><b>Each turn.</b> Give the castle one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
 <p><b>Fighting.</b> Soldiers start with 1 shield and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
 <p><b>Builders.</b> Builders from both sides that end a turn on the same node kill each other, one for one. A builder survives one attacker in friendly barracks and two in a friendly fortress.</p>
 <p><b>Gold shields.</b> The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
 <p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers to kill one. Shields refresh every turn.</p>
-<p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the nexus. All its owner's units get 1 extra shield inside, builders too.</p>
+<p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the castle. All its owner's units get 1 extra shield inside, builders too.</p>
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
 <p><b>Meeting points.</b> Tap the flag beside a recruit, then choose a node. Tap the recruiting building itself to clear the flag. New recruits start walking there the turn after training. Select the building to see its flags. Tap a map flag to clear that meeting point. Blue marks soldiers and orange marks builders.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus repeats its last order each turn. If you cannot afford it, the nexus harvests food instead.</p></div></dialog>
+<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The castle repeats its last order each turn. If you cannot afford it, the castle harvests food instead.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -348,7 +348,7 @@ const lifeAt=(S,p,n)=>S.b[n]?.p==p&&GUARD[S.b[n].t]||1;
 const NODES=[],ADJ=[],EDGES=[];
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const oak=i>j, w=oak?'Oak':'Willow', a=Math.max(i,j), b=Math.min(i,j);
-  let name = i==j ? (i==0?'Blue nexus':i==4?'Red nexus':'Mid lane '+i)
+  let name = i==j ? (i==0?'Blue castle':i==4?'Red castle':'Mid lane '+i)
     : (b==0||a==4) ? `${w} road ${i+j}` : `${w} wood ${i+j-2}`;
   NODES.push({i,j,name,road:i==j||b==0||a==4,site:null});ADJ.push([]);
 }
@@ -376,7 +376,7 @@ function randomSites(){
   for(;;){
     const s=Array(25).fill(null),a=shuffle(side),b=shuffle(river);
     ['farm','farm','mine','mine'].forEach((t,k)=>{s[a[k]]=s[MIRROR[a[k]]]=t;s[b[k]]=t});
-    // each side needs one field and one rock within two steps of its nexus
+    // each side needs one field and one rock within two steps of its castle
     if(['farm','mine'].every(t=>side.some(n=>s[n]==t&&DIST[0][n]<=2)))return s;
   }
 }
@@ -500,7 +500,7 @@ function policy(S,p,st){
     if(best==u.n){const k=NODES[best].site;if(k&&f>=COST[k].f&&s>=COST[k].s){P.ord[u.id]={build:k};f-=COST[k].f;s-=COST[k].s}}
     else P.ord[u.id]=step(u,best);
   }
-  // nexus
+  // castle
   const can=Math.min(MAXTRAIN,f/3|0,s),danger=near.length>guard;
   const wantB=st.eco?st.eco:1;
   if(danger&&can)P.nx={k:'soldier',c:can};
@@ -574,7 +574,7 @@ const spanish={
   "Command post": "Puesto de mando",
   "Units on this node": "Unidades en este nodo",
   "No units": "Sin unidades",
-  "Nexus order": "Orden del nexo",
+  "Castle order": "Orden del castillo",
   "Build here": "Construir aquí",
   "No commands": "Sin acciones",
   "Your orders": "Tus órdenes",
@@ -594,8 +594,8 @@ const spanish={
   "Training unavailable": "Entrenamiento no disponible",
   "Clear soldier meeting point": "Quitar punto de reunión de soldados",
   "Clear builder meeting point": "Quitar punto de reunión de constructores",
-  "Blue nexus": "Nexo azul",
-  "Red nexus": "Nexo rojo",
+  "Blue castle": "Castillo azul",
+  "Red castle": "Castillo rojo",
   "Mid lane": "Carril central",
   "Oak road": "Camino del roble",
   "Willow road": "Camino del sauce",
@@ -610,7 +610,7 @@ const spanish={
   "now": "ahora",
   "a turn": "por turno",
   "income": "producción",
-  "Nexus health": "Vida del nexo",
+  "Castle health": "Vida del castillo",
   "of": "de",
   "Soldiers": "Soldados",
   "Builders": "Constructores",
@@ -621,13 +621,13 @@ const spanish={
   "Turn": "Turno",
   "turn": "turno",
   "turns": "turnos",
-  "Nexus": "Nexo",
+  "Castle": "Castillo",
   "harvest food": "recoger comida",
   "harvest stone": "recoger piedra",
   "train a builder": "entrenar un constructor",
   "train a soldier": "entrenar un soldado",
   "train": "entrenar",
-  "Cancel nexus order": "Cancelar orden del nexo",
+  "Cancel castle order": "Cancelar orden del castillo",
   "Cancel training at": "Cancelar entrenamiento en",
   "builds a farm": "construye una granja",
   "builds a mine": "construye una mina",
@@ -636,8 +636,8 @@ const spanish={
   "to": "a",
   "at": "en",
   "Select a location on the map": "Selecciona un lugar del mapa",
-  "Your Nexus · Harvest resources or train units.": "Tu nexo · Recoge recursos o entrena unidades.",
-  "Red Nexus. Undefended soldiers here damage it each turn.": "Nexo rojo. Tus soldados aquí lo dañan cada turno.",
+  "Your Castle · Harvest resources or train units.": "Tu castillo · Recoge recursos o entrena unidades.",
+  "Red Castle. Undefended soldiers here damage it each turn.": "Castillo rojo. Tus soldados aquí lo dañan cada turno.",
   "Fortress. Each friendly unit has 3 shields.": "Fortaleza. Cada unidad aliada tiene 3 escudos.",
   "Barracks. Defenders gain 1 shield each. Trains one soldier per turn.": "Cuartel. Da 1 escudo extra y entrena un soldado por turno.",
   "Produces": "Produce",
@@ -663,7 +663,7 @@ const spanish={
   "Training": "Entrenando",
   "Train soldier": "Entrenar soldado",
   "Fighting…": "Combate…",
-  "Both nexuses fell": "Cayeron ambos nexos",
+  "Both castles fell": "Cayeron ambos castillos",
   "You win": "Has ganado",
   "Red wins": "Gana el rojo",
   "A draw after": "Empate tras",
@@ -672,8 +672,8 @@ const spanish={
   "you lost": "perdiste",
   "red lost": "el rojo perdió",
   "nobody died": "sin bajas",
-  "Red hit your nexus for": "Daño a tu nexo",
-  "You hit the red nexus for": "Daño al nexo rojo",
+  "Red hit your castle for": "Daño a tu castillo",
+  "You hit the red castle for": "Daño al castillo rojo",
   "Clash between": "Choque entre",
   "and": "y",
   "Fight at": "Combate en",
@@ -709,22 +709,22 @@ function translate(text){
   return text.replace(phrases,key=>spanish[key])
     .replace(/(\d+) (comida|piedra)/g,'$1 de $2')
     .replace(/\b1 turnos\b/g,'1 turno')
-    .replace(/(Daño a tu nexo|Daño al nexo rojo|edificio enemigo|tu edificio) /g,'$1: ');
+    .replace(/(Daño a tu castillo|Daño al castillo rojo|edificio enemigo|tu edificio) /g,'$1: ');
 }
 const language=$('language'),rules=$('dRules').querySelector('.txt');
 const ruleText={en:rules.innerHTML,es:`
-<p><b>Objetivo.</b> Reduce la vida del nexo rojo de 5 a 0. Cada soldado que permanezca allí tras el combate le quita 1 punto por turno.</p>
-<p><b>Cada turno.</b> Ordena al nexo recoger recursos o entrenar una unidad. Puedes mover cada unidad un nodo. Al terminar el turno, ambos bandos actúan a la vez. La IA decide sin ver tus órdenes.</p>
+<p><b>Objetivo.</b> Reduce la vida del castillo rojo de 5 a 0. Cada soldado que permanezca allí tras el combate le quita 1 punto por turno.</p>
+<p><b>Cada turno.</b> Ordena al castillo recoger recursos o entrenar una unidad. Puedes mover cada unidad un nodo. Al terminar el turno, ambos bandos actúan a la vez. La IA decide sin ver tus órdenes.</p>
 <p><b>Combate.</b> Los soldados empiezan con 1 escudo. Al enfrentarse en un nodo o cruzarse en un camino, caen uno por uno. Los soldados eliminan a los constructores indefensos.</p>
 <p><b>Constructores.</b> Si terminan el turno en el mismo nodo, los constructores de bandos opuestos se eliminan por parejas. Un constructor resiste a un atacante en un cuartel aliado y a dos en una fortaleza aliada.</p>
 <p><b>Escudos dorados.</b> El mapa solo muestra escudos para grupos en fortalezas o cuarteles propios. El panel de unidades siempre muestra la defensa. El círculo blanco indica cuántas unidades hay. Dos soldados en una fortaleza suman 6 escudos.</p>
 <p><b>Fortaleza.</b> Los soldados y constructores del propietario reciben 2 escudos extra dentro. Hacen falta 3 atacantes para eliminar a uno. Los escudos se recuperan cada turno.</p>
-<p><b>Cuartel.</b> Cuesta 4 de piedra, menos que una fortaleza. Entrena un soldado por turno además del que puede entrenar el nexo. Todas las unidades aliadas dentro reciben 1 escudo extra, incluidos los constructores.</p>
+<p><b>Cuartel.</b> Cuesta 4 de piedra, menos que una fortaleza. Entrena un soldado por turno además del que puede entrenar el castillo. Todas las unidades aliadas dentro reciben 1 escudo extra, incluidos los constructores.</p>
 <p><b>Construcción.</b> Los edificios se terminan antes del combate y protegen de inmediato. Cuando los soldados enemigos toman un nodo, destruyen cualquier edificio que haya en él.</p>
 <p><b>Granjas y minas.</b> Una granja produce 1 de comida por turno, o 2 en un trigal. Una mina produce 1 de piedra, o 2 en una roca. Los trigales y las rocas cambian de sitio en cada partida y se distribuyen de forma simétrica.</p>
 <p><b>Marcador.</b> La cifra grande indica cuánto puedes gastar este turno. La cifra tras la flecha indica cuánto tendrás el próximo turno con tus órdenes actuales si nada se destruye. Las órdenes de la IA son secretas. Su panel solo muestra la producción de sus granjas y minas, por ejemplo +4.</p>
 <p><b>Puntos de reunión.</b> Pulsa la bandera junto a una unidad que puedas entrenar y elige un nodo. Pulsa el propio edificio para quitar la bandera. Los reclutas se pondrán en marcha al turno siguiente. Selecciona el edificio para ver sus banderas. Pulsa una bandera del mapa para borrar ese punto. El azul indica soldados y el naranja, constructores.</p>
-<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las naranjas a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El nexo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
+<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las naranjas a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El castillo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
 
 `};
 // Bind static labels once. Dynamic labels are regenerated by draw().
@@ -987,7 +987,7 @@ function hud(){
     const me=p==ME,now=me?F.now:{f:S.f[p],s:S.s[p]},add=me?F.add:income(S,p),num=t=>S.u.filter(u=>u.p==p&&u.t==t).length,blt=t=>S.b.filter(b=>b?.p==p&&b.t==t).length;
     const row=(k,q)=>{const n=now[q]+add[q];return`<span title="${me?`${k}: ${now[q]} to spend now, ${n} next turn`:`${k}: ${now[q]} now, +${add[q]} a turn`}">${icon(k)}<b>${now[q]}</b><span class="sr"> ${k} now, ${me?'next turn':'income'}</span>${me?`<em class="${add[q]?'':'zero'}">→ ${n}</em>`:gain(k,add[q])}</span>`};
     const li=(t,n,w)=>`<li class="${n?'':'none'}" title="${w}: ${n}">${icon(t,p)}<span>${n}</span><span class="sr"> ${w}</span></li>`;
-    $('s'+p).innerHTML=`<header><b>${me?'You':'Red · '+difficulty}</b><div class="hp" role="img" aria-label="Nexus health ${S.hp[p]} of ${MAXHP}" title="Nexus health">${Array.from({length:MAXHP},(_,k)=>`<i class="${k<S.hp[p]?'on':''}"></i>`).join('')}<span>${S.hp[p]}/${MAXHP}</span></div></header>
+    $('s'+p).innerHTML=`<header><b>${me?'You':'Red · '+difficulty}</b><div class="hp" role="img" aria-label="Castle health ${S.hp[p]} of ${MAXHP}" title="Castle health">${Array.from({length:MAXHP},(_,k)=>`<i class="${k<S.hp[p]?'on':''}"></i>`).join('')}<span>${S.hp[p]}/${MAXHP}</span></div></header>
     <div class="res">${row('food','f')}${row('stone','s')}</div>
     <ul class="own">${li('soldier',num('soldier'),'Soldiers')}${li('builder',num('builder'),'Builders')}${li('farm',blt('farm'),'Farms')}${li('mine',blt('mine'),'Mines')}${li('fort',blt('fort'),'Fortresses')}${li('bar',blt('bar'),'Barracks')}</ul>`;
   }
@@ -1000,7 +1000,7 @@ const label=o=>NAME[o];
 function orderList(){
   const m={},x=plan.nx,T={food:'harvest food',stone:'harvest stone',builder:'train a builder',soldier:`train ${x.c} soldier${x.c>1?'s':''}`};
   for(const u of S.u){const o=plan.ord[u.id];if(o)(m[[u.t,u.n,o.to??'',o.build??'']]??=[]).push(u.id)}
-  return`<li><span>Nexus: ${T[x.k]}</span>${x.k=='food'?'':'<button data-x="nx" aria-label="Cancel nexus order">Cancel</button>'}</li>`
+  return`<li><span>Castle: ${T[x.k]}</span>${x.k=='food'?'':'<button data-x="nx" aria-label="Cancel castle order">Cancel</button>'}</li>`
     +plan.tr.map(n=>`<li><span>Barracks at ${NODES[n].name}: train a soldier</span><button data-x="b${n}" aria-label="Cancel training at ${NODES[n].name}">Cancel</button></li>`).join('')
     +Object.entries(m).map(([k,ids])=>{const[t,n,to,b]=k.split(','),c=ids.length,w=(c>1?c+' '+t+'s':t[0].toUpperCase()+t.slice(1))+(b?` builds a ${label(b)} at ${NODES[n].name}`:` to ${NODES[to].name}`);return`<li class="${t}">${icon(t)}<span>${w}</span><button data-x="${ids}" aria-label="Cancel: ${w}">Cancel</button></li>`}).join('');
 }
@@ -1010,8 +1010,8 @@ function panel(){
   const off=busy||S.over!=null,x=plan.nx,back=planCost({nx:x,ord:{},tr:[]}),c=x.k=='soldier'?x.c:0,f=document.activeElement?.id;
   const n=sel,node=NODES[n],b=n==null?null:S.b[n],pl=pool();
   $('node-info').textContent=n==null?'Select a location on the map'
-    :n==HOME[ME]?'Your Nexus · Harvest resources or train units.'
-    :n==HOME[AI]?'Red Nexus. Undefended soldiers here damage it each turn.'
+    :n==HOME[ME]?'Your Castle · Harvest resources or train units.'
+    :n==HOME[AI]?'Red Castle. Undefended soldiers here damage it each turn.'
     :b?.t=='fort'?'Fortress. Each friendly unit has 3 shields.'
     :b?.t=='bar'?'Barracks. Defenders gain 1 shield each. Trains one soldier per turn.'
     :b? `${b.t=='farm'?'Farm':'Mine'}. Produces ${node.site==b.t?2:1} ${b.t=='farm'?'food':'stone'} per turn.`
@@ -1048,7 +1048,7 @@ function panel(){
   if(f&&/^a-/.test(f))$(f)?.focus({preventScroll:true});
   $('go').disabled=off;$('new').disabled=busy;$('go').textContent=busy?'Fighting…':'End turn';
   $('over').hidden=S.over==null;
-  if(S.over!=null)$('result').innerHTML=`<h2>${S.over=='draw'?'Both nexuses fell':S.over==ME?'You win':'Red wins'}</h2><p>${S.over=='draw'?'A draw after':'It took'} ${S.turn-1} turns.</p>`;
+  if(S.over!=null)$('result').innerHTML=`<h2>${S.over=='draw'?'Both castles fell':S.over==ME?'You win':'Red wins'}</h2><p>${S.over=='draw'?'A draw after':'It took'} ${S.turn-1} turns.</p>`;
   $('log').innerHTML=log.map(l=>`<li><b>Turn ${l.t}.</b> ${l.m}</li>`).join('')||'<li>Nothing yet. Both sides start with a soldier and a builder.</li>';
 }
 
@@ -1141,7 +1141,7 @@ const burst=(x,y,loss)=>`<g transform="translate(${x} ${y})"><path d="M0-46L11-1
 const plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`,nameB=t=>NAME[t];
 function tell(ev){
   const m=[],add=(c,t)=>m.push(`<span class="e ${c}">${t}</span>`),lose=l=>l[0]&&l[1]?`you lost ${l[0]}, red lost ${l[1]}`:l[0]?`you lost ${l[0]}`:l[1]?`red lost ${l[1]}`:'nobody died';
-  for(const p of[0,1])if(ev.hits[1-p])add(p?'f':'m',`<b>${p?'Red hit your nexus':'You hit the red nexus'} for ${ev.hits[1-p]}.</b>`);
+  for(const p of[0,1])if(ev.hits[1-p])add(p?'f':'m',`<b>${p?'Red hit your castle':'You hit the red castle'} for ${ev.hits[1-p]}.</b>`);
   for(const c of ev.cross)add('',`Clash between ${NODES[c.a].name} and ${NODES[c.b].name}: ${lose(c.loss)}.`);
   for(const c of ev.fights)add('',`Fight at ${NODES[c.n].name}: ${lose(c.loss)}.`);
   for(const c of ev.lostB)add(c.p?'m':'f',`${c.p?'You':'Red'} destroyed ${c.p?"red's":'your'} ${nameB(c.t)} at ${NODES[c.n].name}.`);
@@ -1168,7 +1168,7 @@ $('go').onclick=async()=>{
   if(ev.cross.length){fx.innerHTML=ev.cross.map(c=>{const a=at(c.a),b=at(c.b);return burst((a[0]+b[0])/2,(a[1]+b[1])/2,c.loss)}).join('');await wait(650);fx.innerHTML=''}
   set(true);await tween(380,k=>pos(.5+k/2));
   const hits=[0,1].filter(p=>ev.hits[p]);
-  if(ev.fights.length||hits.length){fx.innerHTML=ev.fights.filter(c=>c.loss[0]+c.loss[1]).map(c=>burst(...at(c.n),c.loss)).join('')+hits.map(p=>{const[x,y]=at(HOME[p]);return`<text x="${x}" y="${y-54}" font-size="30" text-anchor="middle" fill="#fff" stroke="${COL[p]}" stroke-width="7" paint-order="stroke">Nexus -${ev.hits[p]}</text>`}).join('');await wait(850)}
+  if(ev.fights.length||hits.length){fx.innerHTML=ev.fights.filter(c=>c.loss[0]+c.loss[1]).map(c=>burst(...at(c.n),c.loss)).join('')+hits.map(p=>{const[x,y]=at(HOME[p]);return`<text x="${x}" y="${y-54}" font-size="30" text-anchor="middle" fill="#fff" stroke="${COL[p]}" stroke-width="7" paint-order="stroke">Castle -${ev.hits[p]}</text>`}).join('');await wait(850)}
   S=next;log.unshift({t,m:tell(ev)});log=log.slice(0,40);lastNexus=plan.nx;plan=nextPlan();busy=false;draw();save();
 };
 
@@ -1179,9 +1179,9 @@ const KEY='rhombus-war-1',state=()=>({S,log,level,lastNexus,plan});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 function boot(d){
   if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(d?.S?.u){S=useSites(d.S);log=d.log||[];level=d.level??1;lastNexus=d.lastNexus??null;plan=nextPlan();if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
+  if(d?.S?.u){S=useSites(d.S);log=(d.log||[]).map(entry=>({...entry,m:entry.m.replace(/\bnexus\b/g,'castle')}));level=d.level??1;lastNexus=d.lastNexus??null;plan=nextPlan();if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
   draw();
-  // Trim the outer margin on phones, keeping both nexus health bars visible.
+  // Trim the outer margin on phones, keeping both castle health bars visible.
   const phone=matchMedia('(max-width:600px)');
   const fitBoard=()=>board.setAttribute('viewBox',phone.matches?'14 14 896 896':'0 0 924 924');
   phone.addEventListener('change',fitBoard);fitBoard();

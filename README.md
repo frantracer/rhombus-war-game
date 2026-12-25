@@ -2,7 +2,7 @@
 
 A turn-based strategy game for one player against a computer opponent. There is no build step, no dependencies to install and no server.
 
-You play **Blue** against **Red** on a square island crossed by three lanes, a river and patches of jungle. Each side trains soldiers and builders, gathers food and stone, builds farms, mines, fortresses and barracks, and tries to destroy the other side's nexus. Both sides give their orders in secret, and the orders play out at the same moment.
+You play **Blue** against **Red** on a square island crossed by three lanes, a river and patches of jungle. Each side trains soldiers and builders, gathers food and stone, builds farms, mines, fortresses and barracks, and tries to destroy the other side's castle. Both sides give their orders in secret, and the orders play out at the same moment.
 
 [Play Rhombus war online](https://frantracer.github.io/strategy-game-frantracer/)
 
@@ -18,8 +18,8 @@ Open `index.html` in a modern browser. Keep the `assets/` directory next to the 
 
 | Concept | Rule |
 |---|---|
-| **Goal** | Bring the enemy nexus from 5 life to 0. At the end of a turn, each of your soldiers on an undefended enemy nexus deals 1 damage. |
-| **Turn** | Give your nexus one order (harvest 3 food, harvest 3 stone, train a soldier, or train a builder) and move any of your units one node. Then press *End turn*. The AI plans from the visible board only and never sees your orders. |
+| **Goal** | Bring the enemy castle from 5 life to 0. At the end of a turn, each of your soldiers on an undefended enemy castle deals 1 damage. |
+| **Turn** | Give your castle one order (harvest 3 food, harvest 3 stone, train a soldier, or train a builder) and move any of your units one node. Then press *End turn*. The AI plans from the visible board only and never sees your orders. |
 | **Soldiers** | 1 life each. They trade one for one, whether they meet on a node or cross each other on a path. Soldiers kill builders that have no soldiers defending them. |
 | **Builders** | Builders from both sides that end a turn on the same node kill each other one for one. A builder builds on the node it stands on. |
 | **Fortress** (6 stone) | The owner's soldiers have 3 life inside. |
@@ -44,20 +44,20 @@ The game code lives in `index.html`, in this order:
 
 The board is a 5×5 grid of nodes, `id(i,j) = i*5 + j`, with Blue at the bottom left and Red at the top right.
 
-- `HOME = [0, 24]`: the Blue nexus is at `(0,0)` and the Red nexus at `(4,4)`.
+- `HOME = [0, 24]`: the Blue castle is at `(0,0)` and the Red castle at `(4,4)`.
 - Nodes connect to their orthogonal neighbours. The main diagonal (`i == j`) is also linked, which makes the **mid lane**.
 - **Roads** run along the outer edges (top and bottom lanes) and the mid lane. The other nodes are **woods**, named *Oak* (`i > j`) or *Willow* (`i < j`).
 - The **river** is the anti-diagonal `i + j == 4`.
 - `ADJ`, `EDGES` and `DIST` are computed once. `DIST` holds all-pairs shortest path lengths, found with a BFS from every node.
 
-**Resource sites.** Each new game, `randomSites()` places two wheat fields and two rocks on each side, mirrored across the river through `MIRROR[(i,j)] = (4-j, 4-i)` so the map is fair. It places four more sites on the river itself. Layouts are retried until each nexus has a field and a rock within two steps. `OLD` keeps a fixed layout so that saves from before random sites still load.
+**Resource sites.** Each new game, `randomSites()` places two wheat fields and two rocks on each side, mirrored across the river through `MIRROR[(i,j)] = (4-j, 4-i)` so the map is fair. It places four more sites on the river itself. Layouts are retried until each castle has a field and a rock within two steps. `OLD` keeps a fixed layout so that saves from before random sites still load.
 
 ### Game state
 
 ```js
 S = {
   turn, over,          // over: null | 0 | 1 | 'draw'
-  hp: [5, 5],          // nexus life
+  hp: [5, 5],          // castle life
   f:  [food0, food1],
   s:  [stone0, stone1],
   b:  Array(25),       // building per node: {t:'farm'|'mine'|'fort'|'bar', p}
@@ -70,7 +70,7 @@ S = {
 A **plan** (one per side, per turn) has this shape:
 
 ```js
-{ nx: {k:'food'|'stone'|'soldier'|'builder', c}, // nexus order
+{ nx: {k:'food'|'stone'|'soldier'|'builder', c}, // castle order
   ord: { [unitId]: {to: node} | {build: type} }, // unit orders
   tr: [barracksNode, ...] }                      // barracks training a soldier
 ```
@@ -81,13 +81,13 @@ A **plan** (one per side, per turn) has this shape:
 
 `resolve` is a pure function. Both the real game and the AI's simulations call it, and it works in this order:
 
-1. **Pay and produce.** Costs are deducted. The nexus harvests or trains, and barracks train soldiers.
+1. **Pay and produce.** Costs are deducted. The castle harvests or trains, and barracks train soldiers.
 2. **Move.** Every unit moves to its ordered neighbour, or stays put.
 3. **Path clashes.** Opposing units that swap places along the same edge fight on the path. Soldiers trade one for one, and any surplus soldiers kill the other side's builders.
-4. **Construction.** Buildings are finished *before* the node fights, so a new fortress protects at once. A build is refunded if the node is occupied, is a nexus, is contested by another build, or had enemy soldiers on it.
+4. **Construction.** Buildings are finished *before* the node fights, so a new fortress protects at once. A build is refunded if the node is occupied, is a castle, is contested by another build, or had enemy soldiers on it.
 5. **Node fights.** Damage is `min(count₀·life₀, count₁·life₁)`, where life comes from `lifeAt` (fortress 3, barracks 2, otherwise 1). Each side loses `⌊damage / life⌋` units. Surviving soldiers kill undefended enemy builders and then destroy the enemy building. Each friendly builder takes three attackers in a fortress or two in barracks, against either soldiers or builders. Builders of both sides left on the same node then trade.
-6. **Income and nexus damage.** Farms and mines pay out. A nexus with no defending soldier loses 1 life per attacking soldier on it.
-7. **Victory check.** The game is over when either nexus reaches 0, and it is a draw if both do.
+6. **Income and castle damage.** Farms and mines pay out. A castle with no defending soldier loses 1 life per attacking soldier on it.
+7. **Victory check.** The game is over when either castle reaches 0, and it is a draw if both do.
 
 The `ev` object records moves, clashes, fights, buildings built and lost, hits, training and harvests. The UI uses it for the animation and the History log (`tell(ev)`).
 
@@ -97,23 +97,23 @@ The AI's code is in `policy`, `score`, `rollout` and `think`.
 
 - **`policy(S, p, style)`** is a fast rule-based player. Each `style` in `STYLES` is a pair `{eco, atk}`: `eco` is how much the style wants its economy first, and `atk` is how many more soldiers it needs than the enemy before it attacks. The policy:
   - **Builders:** flee threats, then build barracks once the economy allows, then fortresses or barracks on the mid lane river side (nodes 6, 12, 18). Otherwise they head for the best free resource site on their own half and build a farm or mine there.
-  - **Nexus:** trains soldiers when the base is in danger or the economy supports it, a builder when it has too few, and otherwise harvests whichever resource is scarcer.
-  - **Soldiers:** grouped by node. Each group defends against nearby enemies, attacks the enemy nexus when it has enough soldiers, or raids weakly held enemy buildings and builders. With nothing else to do, it holds the river crossing. Groups avoid stepping into fights they would lose.
-- **`score(S, p)`** is a heuristic evaluation. It weighs nexus life, income, stored resources (with caps), units (soldiers count for more when closer to the enemy nexus) and defensive buildings. A finished game scores ±1000.
+  - **Castle:** trains soldiers when the base is in danger or the economy supports it, a builder when it has too few, and otherwise harvests whichever resource is scarcer.
+  - **Soldiers:** grouped by node. Each group defends against nearby enemies, attacks the enemy castle when it has enough soldiers, or raids weakly held enemy buildings and builders. With nothing else to do, it holds the river crossing. Groups avoid stepping into fights they would lose.
+- **`score(S, p)`** is a heuristic evaluation. It weighs castle life, income, stored resources (with caps), units (soldiers count for more when closer to the enemy castle) and defensive buildings. A finished game scores ±1000.
 - **`rollout`** plays a candidate first move, then simulates both sides with `policy` for several turns and scores the result.
 - **`think(S, p, level)`** chooses the move for each difficulty:
   - **Easy:** one policy move, with about 35% of unit orders dropped at random and sometimes a random harvest.
   - **Normal:** builds a candidate plan from each style. It rates every candidate with 10-turn rollouts against every opponent style, scored as `0.7·mean + 0.3·worst`, and plays the best.
-  - **Hard:** the same with more samples, followed by a local search. It tries one change at a time (nexus order, barracks training, each unit group's move or build) and keeps a change when it improves the rating by more than 0.6. The search has a ~900 ms budget.
+  - **Hard:** the same with more samples, followed by a local search. It tries one change at a time (castle order, barracks training, each unit group's move or build) and keeps a change when it improves the rating by more than 0.6. The search has a ~900 ms budget.
 
 ### UI script
 
 - **Sprites.** The `assets/` folder holds standalone SVG images. Team pieces have `-blue` and `-red` variants. `frames` matches each image’s viewBox and `ART` loads it with an SVG `<image>` element. `icon()` wraps a sprite for HTML buttons and score cards.
-- **Board rendering.** `draw()` rebuilds the whole SVG on each change: the terrain (`land()`), the nodes sorted by depth, the order arrows (`arrows()`, with solid blue for soldiers and dotted orange for builders), the unit tokens with count badges, and the controls (move arrows from `steers()`, cancel crosses, barracks training bubbles and the nexus order bubble).
+- **Board rendering.** `draw()` rebuilds the whole SVG on each change: the terrain (`land()`), the nodes sorted by depth, the order arrows (`arrows()`, with solid blue for soldiers and dotted orange for builders), the unit tokens with count badges, and the controls (move arrows from `steers()`, cancel crosses, barracks training bubbles and the castle order bubble).
 - **Square map.** The SVG scales uniformly to fit the available space on desktop and mobile.
 - **HUD.** `hud()` renders both score cards. `forecast()` shows your resources after this turn's orders and next turn's expected total. For Red, which keeps its orders secret, the card shows only income.
 - **Input.** Click or tap a unit to select every unit of that kind on its node, free ones first. Use −/+ to send fewer or more. Then tap an arrow or a glowing node to move them, or a build button to build. Nodes are focusable `role="button"` elements, so Enter or Space selects, and Escape cancels the selection.
-- **Playing a turn.** The *End turn* handler asks the AI for its plan and calls `resolve`. It then animates the turn in stages: units move halfway, path-clash bursts appear, the moves finish, then node fights and nexus hits show. Finally it commits the new state, adds an entry to the log and saves.
+- **Playing a turn.** The *End turn* handler asks the AI for its plan and calls `resolve`. It then animates the turn in stages: units move halfway, path-clash bursts appear, the moves finish, then node fights and castle hits show. Finally it commits the new state, adds an entry to the log and saves.
 - **Clock.** Game time starts at your first input. It pauses while the tab is hidden, while a dialog is open and after the game ends.
 - **Persistence.** `save()` writes `{S, log, level, clock}` to `localStorage`, and `boot()` restores it. The page also connects to an optional `window.claude.hot` runtime (`snapshot` / `ready`). That runtime keeps the game state, including the current plan, when the page is hot-reloaded inside Claude's artifact viewer. In a normal browser it does nothing.
 
