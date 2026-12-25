@@ -228,6 +228,18 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .side header b,.hp,.own li{font-size:12px}
 #node-info{padding:0}
 }
+.recruit{display:flex;gap:3px}
+#dock .recruit>button:first-child{flex:1}
+#dock .recruit .flag{color:var(--gold);width:32px;display:grid;place-items:center;grid-template-columns:1fr}
+#dock .flag>svg{width:23px;height:23px}
+@media(max-width:999px){
+  #dock .recruit{position:relative;display:grid}
+  #dock .recruit>button:first-child{grid-template-columns:1fr;padding:0}
+  #dock .recruit>button:first-child>svg{justify-self:center;margin-right:28px}
+  #dock .recruit small{grid-area:2/1}
+  #dock .recruit .l{position:absolute;clip-path:inset(50%)}
+  #dock .recruit .flag{position:absolute;right:0;top:0;min-height:28px;width:30px}
+}
 </style>
 <section id="panel" aria-label="Orders">
 <div class="caption">Command post</div><div id="dock">
@@ -255,6 +267,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
+<p><b>Meeting points.</b> Tap the flag beside a recruit, then choose a node. Tap the recruiting building itself to clear the flag. New recruits start walking there the turn after training. Select the building to see its flags. Tap a map flag to clear that meeting point. Blue marks soldiers and orange marks builders.</p>
 <p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus repeats its last order each turn. If you cannot afford it, the nexus harvests food instead.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
@@ -317,6 +330,11 @@ const sold=(S,p,n)=>S.u.filter(u=>u.p==p&&u.t=='soldier'&&(n==null||u.n==n));
 // used by the AI only: its builders prefer nodes without an enemy builder, since both would die
 const canEnter=(S,u,n)=>u.t!='builder'||!S.u.some(v=>v.p!=u.p&&v.t=='builder'&&v.n==n);
 
+function rallyPoints(state,n){
+  if(n===HOME[0])return state.nexusRally;
+  const b=state.b[n];
+  return b?.p===0&&b.t==='bar'?b.rally:null;
+}
 function resolve(S0,plans){
   const S=copy(S0),ev={moves:[],cross:[],fights:[],built:[],lostB:[],hits:[0,0],trained:[null,null],harvest:[null,null],extra:[0,0]};
   const kill=(us,k)=>{for(const u of us.slice(0,k))u.dead=true};
@@ -328,7 +346,8 @@ function resolve(S0,plans){
     else{ev.trained[p]=x;for(let i=0;i<x.c;i++)S.u.push({id:S.next++,p,t:x.k,n:HOME[p]})}
   }
   for(const u of S.u){const o=plans[u.p].ord[u.id];u.from=u.n;u.to=route(u.n,o?.to)[0]??u.n;
-    if(o?.to!=null&&u.to!==o.to)u.destination=o.to;
+    const destination=u.id>=S0.next&&u.p===0?rallyPoints(S,u.n)?.[u.t]:o?.to;
+    if(destination!=null&&u.to!==destination)u.destination=destination;
     else delete u.destination;
     u.build=o&&o.build;
   }
@@ -628,6 +647,21 @@ const nexusBubble=()=>{const[x,y]=commandSpot(HOME[ME]),k=plan.nx.k,c=plan.nx.c;
 // where the selected units may go
 const targets=()=>picked.size&&sel!=null?NODES.map((_,n)=>n).filter(n=>n!==sel):[];
 const mineAt=n=>S.u.filter(u=>u.p==ME&&u.n==n);
+let rallyType=null;
+const flagIcon=filled=>`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M5 22V3"/><path d="M5 4Q9 1 13 4T21 4V15Q17 18 13 15T5 15Z" fill="${filled?'currentColor':'none'}"/></svg>`;
+function mapFlags(){
+  if(busy||sel==null)return '';
+  const points=rallyPoints(S,sel);
+  return Object.entries(points||{}).map(([type,n])=>{
+    const [x,y]=at(n),shared=points.soldier===points.builder;
+    const dx=shared&&type==='builder'?2:46;
+    return `<g data-clear-rally="${type}" role="button" tabindex="0" aria-label="Clear ${type} meeting point" cursor="pointer" transform="translate(${x+dx} ${y-50})" color="${ARROW[type]}">
+      <title>Clear ${type} meeting point</title>
+      <circle r="19" fill="#fff" stroke="currentColor" stroke-width="3"/>
+      <g transform="translate(-15 -15) scale(1.25)">${flagIcon(true)}</g></g>`;
+  }).join('');
+}
 function draw(){
   const foc=document.activeElement?.dataset?.n;
   const goal=new Set(targets()),order=[...NODES.keys()].sort((a,b)=>at(a)[1]-at(b)[1]);
@@ -651,7 +685,7 @@ function draw(){
       <text y="7" text-anchor="middle" font-size="20" font-weight="800" fill="${soon?'#30200a':'#ffdf86'}">${turns}</text>
     </g>`;
   }
-  board.innerHTML=o;focusOrders(null);
+  board.innerHTML=o+mapFlags();focusOrders(null);
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
 }
@@ -702,6 +736,13 @@ function panel(){
     :node.site=='farm'?'Wheat field. Farms produce 2 food per turn here.'
     :node.site=='mine'?'Rock. Mines produce 2 stone per turn here.'
     :'Plain ground. Build a fortress or barracks here.';
+  if(rallyType)$('node-info').textContent=`Choose a meeting point for ${rallyType}s. Tap this building to clear it.`;
+  function recruit(action,type,title,on,disabled){
+    const target=rallyPoints(S,n)?.[type];
+    const hint=`Meeting point for ${type}s: ${target==null?'unset':NODES[target].name}`;
+    return `<div class="recruit">${btn(action,type,title,price(type),on,disabled)}
+      <button class="flag" data-flag="${type}" aria-label="${hint}" title="${hint}" aria-pressed="${rallyType===type}" ${off?'disabled':''} style="color:${target==null?'#becddc':ARROW[type]}">${flagIcon(target!=null)}</button></div>`;
+  }
   const units=S.u.filter(u=>u.n===n);
   $('units-empty').hidden=units.length>0;
   $('node-units').innerHTML=[ME,AI].flatMap(p=>['soldier','builder'].map(t=>{
@@ -714,11 +755,11 @@ function panel(){
   })).join('');
   $('nx').hidden=n!==HOME[ME];
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
-    +btn('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',price('soldier'),c,off||!c&&!afford('soldier',back))+btn('builder','builder','Builder',price('builder'),x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
+    +recruit('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',c,off||!c&&!afford('soldier',back))+recruit('builder','builder','Builder',x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
   let h='';
   if(picked.size&&selT=='builder'&&!b&&n!=HOME[ME]){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
-  if(b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=btn('drill','soldier',on?'Training':'Train soldier',price('soldier'),on,off||!on&&!afford('soldier'))}
+  if(b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
   $('commands-empty').hidden=!$('nx').hidden||!!h;
   $('orders').innerHTML=orderList();
@@ -730,27 +771,52 @@ function panel(){
 }
 
 // ---------- Input ----------
-const stop=()=>{picked.clear();selT=null};
+const stop=()=>{rallyType=null;picked.clear();selT=null};
 function grab(n,t){ // select every unit of one kind on a node, free ones first; again to let go
   if(picked.size&&sel==n&&selT==t){stop();return draw()}
-  pinnedOrders=null;sel=n;selT=t;const all=pool(),free=all.filter(u=>!plan.ord[u.id]);
+  stop();pinnedOrders=null;sel=n;selT=t;const all=pool(),free=all.filter(u=>!plan.ord[u.id]);
   picked=new Set((free.length?free:all).map(u=>u.id));draw();
 }
 function move(n){for(const i of picked)plan.ord[i]={to:n};stop();draw()}
 function cancel(x){if(x=='nx')plan.nx=fresh().nx;else if(x[0]=='b')return drill(+x.slice(1));else for(const i of x.split(','))delete plan.ord[i];draw()}
 const drill=n=>{if(plan.tr.includes(n))plan.tr=plan.tr.filter(m=>m!=n);else if(afford('soldier'))plan.tr.push(n);draw()};
 function choose(n){
+  if(rallyType){
+    const points=sel===HOME[ME]?(S.nexusRally??={}):(S.b[sel].rally??={});
+    if(n===sel)delete points[rallyType];
+    else points[rallyType]=n;
+    stop();draw();save();return;
+  }
   if(picked.size&&targets().includes(n))return move(n);
   pinnedOrders=pinnedOrders===n?null:n;stop();sel=n;draw();
 }
 const idle=()=>!busy&&S.over==null;
 board.addEventListener('click',e=>{
   if(!idle())return;const f=q=>e.target.closest(`[data-${q}]`)?.dataset[q];
+  const flag=e.target.closest('[data-clear-rally]');
+  if(flag)return clearRally(flag);
+  if(rallyType){
+    const n=f('n')??f('k')?.split(',')[0]??f('b');
+    if(n!=null)choose(+n);
+    return;
+  }
   if(f('x')!=null)return cancel(f('x'));if(f('b')!=null)return drill(+f('b'));
   if(f('k')!=null){const[n,t]=f('k').split(',');return picked.size&&targets().includes(+n)?move(+n):grab(+n,t)}
   if(f('n')!=null)return choose(+f('n'));
 });
-board.addEventListener('keydown',e=>{const n=e.target.closest('[data-n]');if(n&&idle()&&(e.key=='Enter'||e.key==' ')){e.preventDefault();choose(+n.dataset.n)}});
+function clearRally(flag){
+  delete rallyPoints(S,sel)[flag.dataset.clearRally];
+  rallyType=null;
+  draw();save();
+}
+board.addEventListener('keydown',e=>{
+  if(!idle()||!['Enter',' '].includes(e.key))return;
+  const target=e.target.closest('[data-clear-rally],[data-n]');
+  if(!target)return;
+  e.preventDefault();
+  if(target.dataset.clearRally)clearRally(target);
+  else choose(+target.dataset.n);
+});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&idle()){pinnedOrders=null;stop();draw()}});
 $('node-units').onclick=e=>{
   const button=e.target.closest('button');
@@ -760,6 +826,14 @@ $('node-units').onclick=e=>{
 };
 $('orders').onclick=e=>{const x=e.target.dataset.x;if(x&&idle())cancel(x)};
 const resize=d=>{const c=picked.size+d,p=pool();picked=new Set(p.slice(0,Math.max(1,Math.min(p.length,c))).map(u=>u.id));draw()};
+$('dock').addEventListener('click',e=>{
+  const type=e.target.closest('[data-flag]')?.dataset.flag;
+  if(!type||!idle())return;
+  const cancel=rallyType===type;
+  stop();pinnedOrders=null;
+  if(!cancel)rallyType=type;
+  draw();
+});
 $('nx').onclick=e=>{const a=e.target.closest('button')?.dataset.a,x=plan.nx;if(!a||!idle())return;
   if(a=='soldier'&&x.k==a)plan.nx=x.c<MAXTRAIN&&afford(a)?{k:a,c:x.c+1}:fresh().nx;
   else plan.nx=x.k==a?fresh().nx:{k:a,c:1};draw()};
