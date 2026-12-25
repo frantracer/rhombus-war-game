@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -44 72 68" fill="none" stroke="#182844" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-  <path fill="#fff2c3" d="M-29 17V-9L-8-27 13-9V17Z"/>
-  <path fill="#eb3e37" d="M-34-7L-24-24-8-32 8-24 18-7 12-4 2-18-8-23-18-18-28-4Z"/>
-  <path fill="#a71d39" d="M-20 17V-4H3V17Z"/>
-  <path fill="#fff8dd" stroke="none" d="M-18-2L-14-2 1 13V16H-2L-18 2ZM1-2V2L-14 16H-18V13L-3-2Z"/>
-  <path fill="#ffc52d" d="M22 18V-14Q9-9 22 1Q36-9 22-14ZM22 12Q8 10 11 0Q20 1 22 12Q24 1 33 0Q36 10 22 12Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -44 72 68" fill="none" stroke="#090912" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#fff1c1" d="M-28 17V-10L-7-30 14-10V17Z"/>
+  <path fill="#df192c" d="M-34-10L-7-36 20-10 14-5-7-23-28-5Z"/>
+  <path fill="#a66339" d="M-17 17V-5H2V17Z"/>
+  <path fill="#ffcf32" d="M23 18V7L13 3 10-7 22-3 23 1 24-3 34-7 32 3 23 7ZM23-3L17-13 23-22 29-13Z"/>
 </svg>
