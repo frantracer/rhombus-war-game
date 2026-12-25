@@ -277,7 +277,13 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   box-shadow:0 0 0 2px var(--lead);
 }
 #mine{border-top:2px solid #96733f}
-#node-info{color:#e1f4ff}
+#node-info{color:#e1f4ff;display:flex;align-items:center;gap:8px}
+.node-symbol{display:flex;flex:none;width:40px;height:40px}
+.node-symbol svg{width:100%;height:100%}
+@media(max-width:999px){
+  #node-info{justify-content:center}
+  .node-symbol{width:30px;height:30px}
+}
 #orders li,.menu-empty{background:#0d1929;border:2px solid var(--lead);border-radius:5px}
 #side button:not(#go),.language-picker,.acts button,.top button,#levels button,#play-again{
   background:var(--glass),#24476a;color:#fff9e6;border:2px solid var(--lead);
@@ -636,17 +642,21 @@ const spanish={
   "to": "a",
   "at": "en",
   "Select a location on the map": "Selecciona un lugar del mapa",
-  "Your Castle · Harvest resources or train units.": "Tu castillo · Recoge recursos o entrena unidades.",
-  "Red Castle. Undefended soldiers here damage it each turn.": "Castillo rojo. Tus soldados aquí lo dañan cada turno.",
-  "Fortress. Each friendly unit has 3 shields.": "Fortaleza. Cada unidad aliada tiene 3 escudos.",
-  "Barracks. Defenders gain 1 shield each. Trains one soldier per turn.": "Cuartel. Da 1 escudo extra y entrena un soldado por turno.",
+  "Your Castle": "Tu castillo",
+  "Harvest resources or train units": "Recoge recursos o entrena unidades",
+  "Red Castle": "Castillo rojo",
+  "Undefended soldiers here damage it each turn": "Tus soldados aquí lo dañan cada turno",
+  "Each friendly unit has 3 shields": "Cada unidad aliada tiene 3 escudos",
+  "Defenders gain 1 shield each. Trains one soldier per turn": "Da 1 escudo extra y entrena un soldado por turno",
   "Produces": "Produce",
   "per turn": "por turno",
-  "Wheat field. Farms produce 2 food per turn here.": "Trigal. Las granjas producen 2 de comida por turno.",
-  "Rock. Mines produce 2 stone per turn here.": "Roca. Las minas producen 2 de piedra por turno.",
-  "Plain ground. Build a fortress or barracks here.": "Llanura. Construye una fortaleza o un cuartel.",
+  "Wheat field": "Trigal",
+  "Farms produce 2 food per turn here": "Las granjas producen 2 de comida por turno",
+  "Rock": "Roca",
+  "Mines produce 2 stone per turn here": "Las minas producen 2 de piedra por turno",
+  "Provides no additional benefits": "No aporta beneficios adicionales",
   "Choose a meeting point for": "Elige un punto de reunión para",
-  "Tap this building to clear it.": "Pulsa este edificio para quitarlo.",
+  "Tap this building to clear it": "Pulsa este edificio para quitarlo",
   "Meeting point for": "Punto de reunión para",
   "unset": "sin definir",
   "Send one fewer": "Enviar uno menos",
@@ -1009,16 +1019,24 @@ function panel(){
   const btn=(a,k,t,sub,on,dis,p=ME)=>`<button data-a="${a}" id="a-${a}" aria-pressed="${!!on}" ${dis?'disabled':''}>${icon(k,p)}<span><span class="l">${t}</span><small>${sub}</small></span></button>`;
   const off=busy||S.over!=null,x=plan.nx,back=planCost({nx:x,ord:{},tr:[]}),c=x.k=='soldier'?x.c:0,f=document.activeElement?.id;
   const n=sel,node=NODES[n],b=n==null?null:S.b[n],pl=pool();
-  $('node-info').textContent=n==null?'Select a location on the map'
-    :n==HOME[ME]?'Your Castle · Harvest resources or train units.'
-    :n==HOME[AI]?'Red Castle. Undefended soldiers here damage it each turn.'
-    :b?.t=='fort'?'Fortress. Each friendly unit has 3 shields.'
-    :b?.t=='bar'?'Barracks. Defenders gain 1 shield each. Trains one soldier per turn.'
-    :b? `${b.t=='farm'?'Farm':'Mine'}. Produces ${node.site==b.t?2:1} ${b.t=='farm'?'food':'stone'} per turn.`
-    :node.site=='farm'?'Wheat field. Farms produce 2 food per turn here.'
-    :node.site=='mine'?'Rock. Mines produce 2 stone per turn here.'
-    :'Plain ground. Build a fortress or barracks here.';
-  if(rallyType)$('node-info').textContent=`Choose a meeting point for ${rallyType}s. Tap this building to clear it.`;
+  const info=$('node-info');
+  if(rallyType)info.textContent=`Choose a meeting point for ${rallyType}s. Tap this building to clear it`;
+  else if(n==null)info.textContent='Select a location on the map';
+  else{
+    const owner=HOME.indexOf(n);
+    if(owner<0&&!b&&!node.site){
+      info.textContent='Provides no additional benefits';
+    }else{
+      const [symbol,label,hint]=owner>=0
+        ?[icon('nexus',owner),owner===ME?'Your Castle':'Red Castle',owner===ME?'Harvest resources or train units':'Undefended soldiers here damage it each turn']
+        :b?[icon(b.t,b.p),NAME[b.t],b.t==='fort'?'Each friendly unit has 3 shields'
+          :b.t==='bar'?'Defenders gain 1 shield each. Trains one soldier per turn'
+          :`Produces ${node.site===b.t?2:1} ${b.t==='farm'?'food':'stone'} per turn`]
+        :node.site==='farm'?[icon('food'),'Wheat field','Farms produce 2 food per turn here']
+        :[icon('stone'),'Rock','Mines produce 2 stone per turn here'];
+      info.innerHTML=`<span class="node-symbol" role="img" aria-label="${label}" title="${label}">${symbol}</span><span>${hint}</span>`;
+    }
+  }
   function recruit(action,type,title,on,disabled){
     const target=rallyPoints(S,n)?.[type];
     const hint=`Meeting point for ${type}s: ${target==null?'unset':NODES[target].name}`;
