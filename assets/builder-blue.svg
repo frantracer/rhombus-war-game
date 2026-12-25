@@ -4,8 +4,8 @@
   <path fill="#69caff" stroke-width="2" d="M-14-4L-6 10H2L-7-6Z"/>
   <path fill="#ffcd91" d="M-17-16H7V-10Q7-1-5-1T-17-10Z"/>
   <path d="M-10-12V-10M0-12V-10"/>
-  <path fill="#ffbf19" d="M-21-16L-18-19-15-28-6-33 4-29 8-19 11-16Z"/>
-  <path fill="#fff194" stroke-width="2" d="M-8-32L-12-17H-5L-3-32Z"/>
+  <path fill="#F28C18" d="M-21-16L-18-19-15-28-6-33 4-29 8-19 11-16Z"/>
+  <path fill="#ffdc85" stroke-width="2" d="M-8-32L-12-17H-5L-3-32Z"/>
   <path fill="#a86232" d="M6 13L15-20 21-18 12 15Z"/>
   <path fill="#dce8f3" d="M8-27L26-22 23-11 5-16Z"/>
 </svg>

@@ -21,7 +21,7 @@ Open `index.html` in a modern browser. Keep the `assets/` directory next to the 
 | **Goal** | Bring the enemy castle from 5 life to 0. At the end of a turn, each of your soldiers on an undefended enemy castle deals 1 damage. |
 | **Turn** | Give your castle one order (harvest 3 food, harvest 3 stone, train a soldier, or train a builder) and move any of your units one node. Then press *End turn*. The AI plans from the visible board only and never sees your orders. |
 | **Soldiers** | 1 life each. They trade one for one, whether they meet on a node or cross each other on a path. Soldiers kill builders that have no soldiers defending them. |
-| **Builders** | Builders from both sides that end a turn on the same node kill each other one for one. A builder builds on the node it stands on. |
+| **Builders** | Pumpkin orange builder shields only protect against other builders. Blue shields mark soldiers. A builder builds on the node it stands on. |
 | **Fortress** (6 stone) | The owner's soldiers have 3 life inside. |
 | **Barracks** (4 stone) | All of the owner's units get +1 life inside. It can also train one extra soldier per turn. |
 | **Farm** (3 stone) / **Mine** (3 food) | +1 food or stone per turn, or +2 when built on a wheat field or a rock. |
@@ -85,7 +85,7 @@ A **plan** (one per side, per turn) has this shape:
 2. **Move.** Every unit moves to its ordered neighbour, or stays put.
 3. **Path clashes.** Opposing units that swap places along the same edge fight on the path. Soldiers trade one for one, and any surplus soldiers kill the other side's builders.
 4. **Construction.** Buildings are finished *before* the node fights, so a new fortress protects at once. A build is refunded if the node is occupied, is a castle, is contested by another build, or had enemy soldiers on it.
-5. **Node fights.** Damage is `min(count₀·life₀, count₁·life₁)`, where life comes from `lifeAt` (fortress 3, barracks 2, otherwise 1). Each side loses `⌊damage / life⌋` units. Surviving soldiers kill undefended enemy builders and then destroy the enemy building. Each friendly builder takes three attackers in a fortress or two in barracks, against either soldiers or builders. Builders of both sides left on the same node then trade.
+5. **Node fights.** Damage is `min(count₀·life₀, count₁·life₁)`, where life comes from `lifeAt` (fortress 3, barracks 2, otherwise 1). Each side loses `⌊damage / life⌋` units. Surviving soldiers kill undefended enemy builders and then destroy the enemy building. Each friendly builder takes three attackers in a fortress or two in barracks, when fighting other builders. A single surviving soldier kills all enemy builders in any building. Builders of both sides left on the same node then trade.
 6. **Income and castle damage.** Farms and mines pay out. A castle with no defending soldier loses 1 life per attacking soldier on it.
 7. **Victory check.** The game is over when either castle reaches 0, and it is a draw if both do.
 
@@ -109,7 +109,7 @@ The AI's code is in `policy`, `score`, `rollout` and `think`.
 ### UI script
 
 - **Sprites.** The `assets/` folder holds standalone SVG images. Team pieces have `-blue` and `-red` variants. `frames` matches each image’s viewBox and `ART` loads it with an SVG `<image>` element. `icon()` wraps a sprite for HTML buttons and score cards.
-- **Board rendering.** `draw()` rebuilds the whole SVG on each change: the terrain (`land()`), the nodes sorted by depth, the order arrows (`arrows()`, with solid blue for soldiers and dotted orange for builders), the unit tokens with count badges, and the controls (move arrows from `steers()`, cancel crosses, barracks training bubbles and the castle order bubble).
+- **Board rendering.** `draw()` rebuilds the whole SVG on each change: the terrain (`land()`), the nodes sorted by depth, the order arrows (`arrows()`, with blue for soldiers and pumpkin orange for builders), the unit tokens with count badges, and the controls (move arrows from `steers()`, cancel crosses, barracks training bubbles and the castle order bubble).
 - **Square map.** The SVG scales uniformly to fit the available space on desktop and mobile.
 - **HUD.** `hud()` renders both score cards. `forecast()` shows your resources after this turn's orders and next turn's expected total. For Red, which keeps its orders secret, the card shows only income.
 - **Input.** Click or tap a unit to select every unit of that kind on its node, free ones first. Use −/+ to send fewer or more. Then tap an arrow or a glowing node to move them, or a build button to build. Nodes are focusable `role="button"` elements, so Enter or Space selects, and Escape cancels the selection.

@@ -351,15 +351,15 @@ dialog::backdrop{background:#030614bb}
 <dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red castle from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
 <p><b>Each turn.</b> Give the castle one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
 <p><b>Fighting.</b> Soldiers start with 1 shield and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
-<p><b>Builders.</b> Builders from both sides that end a turn on the same node kill each other, one for one. A builder survives one attacker in friendly barracks and two in a friendly fortress.</p>
-<p><b>Gold shields.</b> The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
-<p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers to kill one. Shields refresh every turn.</p>
+<p><b>Builders.</b> One surviving soldier kills all enemy builders, even inside a fortress. Builder shields only protect against other builders.</p>
+<p><b>Shields.</b> Blue marks soldiers and pumpkin orange marks builders. The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
+<p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers of the same type to kill one. Shields refresh every turn.</p>
 <p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the castle. All its owner's units get 1 extra shield inside, builders too.</p>
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Meeting points.</b> Tap the flag beside a recruit, then choose a node. Tap the recruiting building itself to clear the flag. New recruits start walking there the turn after training. Select the building to see its flags. Tap a map flag to clear that meeting point. Blue marks soldiers and orange marks builders.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The castle repeats its last order each turn. If you cannot afford it, the castle harvests food instead.</p></div></dialog>
+<p><b>Meeting points.</b> Tap the flag beside a recruit, then choose a node. Tap the recruiting building itself to clear the flag. New recruits start walking there the turn after training. Select the building to see its flags. Tap a map flag to clear that meeting point. Blue marks soldiers and pumpkin orange marks builders.</p>
+<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and pumpkin orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The castle repeats its last order each turn. If you cannot afford it, the castle harvests food instead.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -473,10 +473,8 @@ function resolve(S0,plans){
     const left=[0,1].map(p=>q[p].length-loss[p]);
     for(const p of[0,1])if(left[p]&&!left[1-p]){
       const v=at.filter(u=>u.p!=p&&u.t=='builder');
-      const defense=life(1-p);
-      const k=defense>1?Math.min(v.length,Math.floor(left[p]/defense)):v.length;
-      kill(v,k);loss[1-p]+=k;
-      if(k==v.length&&S.b[n]&&S.b[n].p!=p){ev.lostB.push({n,t:S.b[n].t,p:1-p});S.b[n]=null}
+      kill(v,v.length);loss[1-p]+=v.length;
+      if(S.b[n]&&S.b[n].p!=p){ev.lostB.push({n,t:S.b[n].t,p:1-p});S.b[n]=null}
     }
     const w=[0,1].map(p=>at.filter(u=>u.p==p&&u.t=='builder'&&!u.dead));
     if(w[0].length&&w[1].length){
@@ -745,15 +743,15 @@ const ruleText={en:rules.innerHTML,es:`
 <p><b>Objetivo.</b> Reduce la vida del castillo rojo de 5 a 0. Cada soldado que permanezca allí tras el combate le quita 1 punto por turno.</p>
 <p><b>Cada turno.</b> Ordena al castillo recoger recursos o entrenar una unidad. Puedes mover cada unidad un nodo. Al terminar el turno, ambos bandos actúan a la vez. La IA decide sin ver tus órdenes.</p>
 <p><b>Combate.</b> Los soldados empiezan con 1 escudo. Al enfrentarse en un nodo o cruzarse en un camino, caen uno por uno. Los soldados eliminan a los constructores indefensos.</p>
-<p><b>Constructores.</b> Si terminan el turno en el mismo nodo, los constructores de bandos opuestos se eliminan por parejas. Un constructor resiste a un atacante en un cuartel aliado y a dos en una fortaleza aliada.</p>
-<p><b>Escudos dorados.</b> El mapa solo muestra escudos para grupos en fortalezas o cuarteles propios. El panel de unidades siempre muestra la defensa. El círculo blanco indica cuántas unidades hay. Dos soldados en una fortaleza suman 6 escudos.</p>
-<p><b>Fortaleza.</b> Los soldados y constructores del propietario reciben 2 escudos extra dentro. Hacen falta 3 atacantes para eliminar a uno. Los escudos se recuperan cada turno.</p>
+<p><b>Constructores.</b> Un solo soldado superviviente elimina a todos los constructores enemigos, incluso dentro de una fortaleza. Los escudos de los constructores solo protegen contra otros constructores.</p>
+<p><b>Escudos.</b> El azul identifica a los soldados y el naranja calabaza a los constructores. El mapa solo muestra escudos para grupos en fortalezas o cuarteles propios. El panel de unidades siempre muestra la defensa. El círculo blanco indica cuántas unidades hay. Dos soldados en una fortaleza suman 6 escudos.</p>
+<p><b>Fortaleza.</b> Los soldados y constructores del propietario reciben 2 escudos extra dentro. Hacen falta 3 atacantes del mismo tipo para eliminar a uno. Los escudos se recuperan cada turno.</p>
 <p><b>Cuartel.</b> Cuesta 4 de piedra, menos que una fortaleza. Entrena un soldado por turno además del que puede entrenar el castillo. Todas las unidades aliadas dentro reciben 1 escudo extra, incluidos los constructores.</p>
 <p><b>Construcción.</b> Los edificios se terminan antes del combate y protegen de inmediato. Cuando los soldados enemigos toman un nodo, destruyen cualquier edificio que haya en él.</p>
 <p><b>Granjas y minas.</b> Una granja produce 1 de comida por turno, o 2 en un trigal. Una mina produce 1 de piedra, o 2 en una roca. Los trigales y las rocas cambian de sitio en cada partida y se distribuyen de forma simétrica.</p>
 <p><b>Marcador.</b> La cifra grande indica cuánto puedes gastar este turno. La cifra tras la flecha indica cuánto tendrás el próximo turno con tus órdenes actuales si nada se destruye. Las órdenes de la IA son secretas. Su panel solo muestra la producción de sus granjas y minas, por ejemplo +4.</p>
-<p><b>Puntos de reunión.</b> Pulsa la bandera junto a una unidad que puedas entrenar y elige un nodo. Pulsa el propio edificio para quitar la bandera. Los reclutas se pondrán en marcha al turno siguiente. Selecciona el edificio para ver sus banderas. Pulsa una bandera del mapa para borrar ese punto. El azul indica soldados y el naranja, constructores.</p>
-<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las naranjas a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El castillo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
+<p><b>Puntos de reunión.</b> Pulsa la bandera junto a una unidad que puedas entrenar y elige un nodo. Pulsa el propio edificio para quitar la bandera. Los reclutas se pondrán en marcha al turno siguiente. Selecciona el edificio para ver sus banderas. Pulsa una bandera del mapa para borrar ese punto. El azul indica soldados y el naranja calabaza, constructores.</p>
+<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las de color naranja calabaza a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El castillo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
 
 `};
 // Bind static labels once. Dynamic labels are regenerated by draw().
@@ -869,21 +867,29 @@ const token=(p,t,c,cls='')=>`<g class="${cls}">${g(0,0,.9,ART[t](p))}</g>`+badge
 const spot=(p,t,n,both)=>{const[x,y]=at(n);return[x+(t=='soldier'?-21:23),y+(HOME.includes(n)?26:14)+(both&&p?-36:0)]};
 // Keep headcount separate from total life while defending this node.
 const garrisonLife=(n,p,count)=>lifeAt(S,p,n)*count;
-function strengthBadge(total){
+const UNIT_COLOR={soldier:'#3184ef',builder:'#F28C18'};
+function strengthBadge(total,t){
+  const color=UNIT_COLOR[t];
+  const [light,shade]=t==='builder'?['#ffdc85','#b56100']:['#a1eaff','#153a96'];
   return total?`<g transform="translate(0 26)" pointer-events="none">
-    <path d="M-18 -14H18V1Q18 12 0 19Q-18 12 -18 1Z" fill="#172332" stroke="#ffcf74" stroke-width="3"/>
-    <text y="7" text-anchor="middle" fill="#ffdf94" font-size="${total>99?14:20}">${total}</text></g>`:'';
+    <g stroke="#101c31" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M-18-11L0-15 18-11V2L13 11 0 18-13 11-18 2Z" fill="${color}" stroke-width="3"/>
+      <path d="M-18-11L0-15-9-6-18 2Z M0-15L18-11 9-6Z" fill="${light}"/>
+      <path d="M18-11V2L9-6Z M-18 2L-9 6 0 18-13 11Z M18 2L13 11 0 18 9 6Z" fill="${shade}"/>
+      <path d="M0-15L9-6 10 5 0 18-10 5-9-6Z" fill="${color}"/>
+      <path d="M-18 2L-10 5M18 2L10 5" fill="none"/>
+    </g>
+    <text y="7" text-anchor="middle" fill="#fff" stroke="#101c31" stroke-width="3" paint-order="stroke" font-weight="800" font-size="${total>99?14:20}">${total}</text></g>`:'';
 }
-function mapShield(n,p,count,state=S){
-  return state.b[n]?.p===p&&GUARD[state.b[n].t]?strengthBadge(count*lifeAt(state,p,n)):'';
+function mapShield(n,p,count,t,state=S){
+  return state.b[n]?.p===p&&GUARD[state.b[n].t]?strengthBadge(count*lifeAt(state,p,n),t):'';
 }
 function unitsSvg(state=S){
   const m={};for(const u of state.u)(m[u.n]??={})[u.p+u.t]=(m[u.n][u.p+u.t]||0)+1;
   let h='';for(const n in m){const ks=Object.keys(m[n]).sort().reverse(),both=new Set(ks.map(k=>k[0])).size>1;for(const k of ks){const[x,y]=spot(+k[0],k.slice(1),+n,both);const t=k.slice(1),me=+k[0]==ME,on=me&&picked.size&&sel==n&&selT==t;
-    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k],orderClass(n,+k[0],t,on))}${mapShield(n,+k[0],m[n][k],state)}</g>`}}
+    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k],orderClass(n,+k[0],t,on))}${mapShield(n,+k[0],m[n][k],t,state)}</g>`}}
   return h;
 }
-const ARROW={soldier:'var(--blue)',builder:'#e2690c'};
 let pinnedOrders=null;
 function focusOrders(n){
   if(picked.size){
@@ -920,7 +926,7 @@ function arrows(preview=null){
     }
   }
   for(const[k,ids]of Object.entries(m)){
-    const[f,t,ty]=k.split(','),color=ARROW[ty];
+    const[f,t,ty]=k.split(','),color=UNIT_COLOR[ty];
     const dash=picked.size&&+f!==sel?'stroke-dasharray="3 13"':'';
     const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
     // Keep vertical and diagonal arrows on the same screen side as their units.
@@ -964,7 +970,7 @@ function mapFlags(){
   return Object.entries(points||{}).map(([type,n])=>{
     const [x,y]=at(n),shared=points.soldier===points.builder;
     const dx=shared&&type==='builder'?2:46;
-    return `<g data-clear-rally="${type}" role="button" tabindex="0" aria-label="Clear ${type} meeting point" cursor="pointer" transform="translate(${x+dx} ${y-50})" color="${ARROW[type]}">
+    return `<g data-clear-rally="${type}" role="button" tabindex="0" aria-label="Clear ${type} meeting point" cursor="pointer" transform="translate(${x+dx} ${y-50})" color="${UNIT_COLOR[type]}">
       <title>Clear ${type} meeting point</title>
       <circle r="19" fill="#fff" stroke="currentColor" stroke-width="3"/>
       <g transform="translate(-15 -15) scale(1.25)">${flagIcon(true)}</g></g>`;
@@ -1075,7 +1081,7 @@ function panel(){
     const target=rallyPoints(S,n)?.[type];
     const hint=`Meeting point for ${type}s: ${target==null?'unset':NODES[target].name}`;
     return `<div class="recruit">${btn(action,type,title,price(type),on,disabled)}
-      <button class="flag" data-flag="${type}" aria-label="${hint}" title="${hint}" aria-pressed="${rallyType===type}" ${off?'disabled':''} style="color:${target==null?'#becddc':ARROW[type]}">${flagIcon(target!=null)}</button></div>`;
+      <button class="flag" data-flag="${type}" aria-label="${hint}" title="${hint}" aria-pressed="${rallyType===type}" ${off?'disabled':''} style="color:${target==null?'#becddc':UNIT_COLOR[type]}">${flagIcon(target!=null)}</button></div>`;
   }
   const units=S.u.filter(u=>u.n===n);
   $('units-empty').hidden=units.length>0;
@@ -1085,7 +1091,7 @@ function panel(){
     const life=garrisonLife(n,p,count);
     const selected=p==ME&&picked.size>0&&selT==t;
     const quantity=selected&&pl.length>1?`<div class="unit-count"><button id="a-less" data-adjust="-1" aria-label="Send one fewer" ${off||picked.size<2?'disabled':''}>−</button><b aria-live="polite">${picked.size}</b><button id="a-more" data-adjust="1" aria-label="Send one more" ${off||picked.size>=pl.length?'disabled':''}>+</button></div>`:'';
-    return `<div class="unit-card ${orderClass(n,p,t,selected)}">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${quantity?`<span class="mobile-picked" aria-live="polite">${picked.size}/</span>`:""}${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
+    return `<div class="unit-card ${orderClass(n,p,t,selected)}">${btn(`unit-${p}-${t}`,t,`${p==AI?'Red ':''}${t=='soldier'?'Soldier':'Builder'}`,`×${quantity?`<span class="mobile-picked" aria-live="polite">${picked.size}/</span>`:""}${count} <svg class="shield" viewBox="-21 9 42 39" role="img" aria-label="Strength ${life}">${strengthBadge(life,t)}</svg>`,selected,off||p==AI,p)}${quantity}</div>`;
   })).join('');
   $('nx').hidden=n!==HOME[ME];
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
@@ -1410,7 +1416,7 @@ $('go').onclick=async()=>{
   const mv=ev.moves.map(m=>({...m,a:spot(m.p,m.t,m.from),b:spot(m.p,m.t,m.to)}));
   U.innerHTML=mv.map(()=>'<g></g>').join('');const els=[...U.children],set=al=>mv.forEach((m,i)=>{
     const count=al?m.alive:m.n;
-    const shield=m.from===m.to?mapShield(m.from,m.p,count):'';
+    const shield=m.from===m.to?mapShield(m.from,m.p,count,m.t):'';
     els[i].innerHTML=count?token(m.p,m.t,count)+shield:'';
   });
   const pos=k=>mv.forEach((m,i)=>els[i].setAttribute('transform',`translate(${m.a[0]+(m.b[0]-m.a[0])*k} ${m.a[1]+(m.b[1]-m.a[1])*k})`));
