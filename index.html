@@ -1407,6 +1407,32 @@ async function collapseBuildings(lost,fx){
   });
   fx.innerHTML='';
 }
+// Keep badges on the route while the character steps above its shadow.
+function marchFrame(el,m,k){
+  const dx=m.b[0]-m.a[0],dy=m.b[1]-m.a[1];
+  el.setAttribute('transform',`translate(${m.a[0]+dx*k} ${m.a[1]+dy*k})`);
+  if(m.from===m.to||!el.firstElementChild)return;
+  const [ground,figure]=el.children;
+  if(k===0||k===.5||k===1){
+    ground.setAttribute('opacity',0);
+    figure.removeAttribute('transform');
+    return;
+  }
+  const soldier=m.t==='soldier',phase=k*Math.PI*(soldier?6:4);
+  const step=Math.sin(phase),lift=step*step;
+  const stride=Math.sin(2*Math.PI*k)**2;
+  const lean=dx/Math.hypot(dx,dy)*5*stride;
+  figure.setAttribute('transform',`translate(0 ${-lift*(soldier?6:4)}) rotate(${lean+step*(soldier?4:6)} 0 14)`);
+  ground.setAttribute('opacity',stride);
+  ground.firstElementChild.setAttribute('rx',17-4*lift);
+  const dust=ground.lastElementChild;
+  dust.setAttribute('transform',`translate(${-dx*.12} ${14-dy*.12-5*lift}) scale(${.65+.5*lift})`);
+  dust.setAttribute('opacity',.7-.45*lift);
+}
+const marchGround=`<g pointer-events="none" opacity="0">
+  <ellipse cy="15" rx="17" ry="5" fill="#192636" opacity=".32"/>
+  <g fill="#ffe5b5"><circle r="4"/><circle cx="-6" cy="-3" r="2"/><circle cx="6" cy="2" r="2.5"/></g>
+</g>`;
 $('go').onclick=async()=>{
   if(busy||S.over!=null)return;pinnedOrders=null;busy=true;playEffect('turn');stop();draw();
   await new Promise(r=>setTimeout(r,30));
@@ -1417,13 +1443,16 @@ $('go').onclick=async()=>{
   U.innerHTML=mv.map(()=>'<g></g>').join('');const els=[...U.children],set=al=>mv.forEach((m,i)=>{
     const count=al?m.alive:m.n;
     const shield=m.from===m.to?mapShield(m.from,m.p,count,m.t):'';
-    els[i].innerHTML=count?token(m.p,m.t,count)+shield:'';
+    const ground=m.from===m.to?'':marchGround;
+    els[i].innerHTML=count?ground+token(m.p,m.t,count)+shield:'';
   });
-  const pos=k=>mv.forEach((m,i)=>els[i].setAttribute('transform',`translate(${m.a[0]+(m.b[0]-m.a[0])*k} ${m.a[1]+(m.b[1]-m.a[1])*k})`));
-  set(false);pos(0);await tween(380,k=>pos(k/2));
+  const pos=k=>mv.forEach((m,i)=>marchFrame(els[i],m,k));
+  set(false);pos(0);
+  if(ev.cross.length)await tween(380,k=>pos(k/2));
+  else await tween(760,pos);
   set(true);
   if(ev.cross.length){playEffect('battle');fx.innerHTML=ev.cross.map(c=>{const a=at(c.a),b=at(c.b);return burst((a[0]+b[0])/2,(a[1]+b[1])/2,c.loss)}).join('');await animateCombat(fx,650);fx.innerHTML=''}
-  await tween(380,k=>pos(.5+k/2));
+  if(ev.cross.length)await tween(380,k=>pos(.5+k/2));
   if(ev.built.length)await raiseBuildings(ev.built);
   U.innerHTML=unitsSvg(next);
   const hits=[0,1].filter(p=>ev.hits[p]);
