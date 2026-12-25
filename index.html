@@ -54,7 +54,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 <section id="left">
 <div class="score"><div class="side" id="s0"></div><div class="side r" id="s1"></div>
 </div>
-<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><div class="language-picker"><span id="language-flag" aria-hidden="true"></span><select id="language" aria-label="Language" title="Language"><option lang="en" value="en">🇬🇧 English</option><option lang="es" value="es">🇪🇸 Español</option></select></div><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
+<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><button id="sound" aria-label="Sound effects" title="Sound effects" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class="muted" d="M16 10L21 15M21 10L16 15"/></svg></button><div class="language-picker"><span id="language-flag" aria-hidden="true"></span><select id="language" aria-label="Language" title="Language"><option lang="en" value="en">🇬🇧 English</option><option lang="es" value="es">🇪🇸 Español</option></select></div><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
 <div id="over" hidden aria-live="polite"><div id="result"></div><button id="play-again">New game</button></div>
 <svg id="board" viewBox="0 0 924 924" role="group" aria-label="Game map"></svg>
 </section>
@@ -311,6 +311,12 @@ dialog::backdrop{background:#030614bb}
   #panel{background:none;box-shadow:none}
   #dock{background:#121f32;box-shadow:0 -3px var(--lead),0 -5px #dbac57,0 -8px var(--lead);border-radius:0}
   .side{box-shadow:0 0 0 2px var(--lead)}
+}
+#sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .waves{display:none}
+@media(max-width:370px){
+  #side button:not(#go),.language-picker{width:30px}
+  #turn{gap:2px;padding:0;font-size:12px}
+  #side #go{padding:0 3px;font-size:12px}
 }
 </style>
 <section id="panel" aria-label="Orders">
@@ -571,6 +577,7 @@ function think(S,p,level){
 const $=i=>document.getElementById(i),board=$('board'),ME=0,AI=1,COL=['var(--blue)','var(--red)'],WHO=['You','Red'];
 // Keep saved events in their original language so old games can switch too.
 const spanish={
+  "Sound effects": "Efectos de sonido",
   "Map controls": "Controles del mapa",
   "New game": "Nueva partida",
   "End turn": "Fin de turno",
@@ -764,6 +771,7 @@ language.onchange=()=>{
   const lang=language.value;
   language.blur();
   if(!lang||lang===document.documentElement.lang)return;
+  playEffect('menu');
   setLanguage(lang);
   try{localStorage.setItem('rhombus-language',lang)}catch{}
   draw();
@@ -854,13 +862,13 @@ function strengthBadge(total){
     <path d="M-18 -14H18V1Q18 12 0 19Q-18 12 -18 1Z" fill="#172332" stroke="#ffcf74" stroke-width="3"/>
     <text y="7" text-anchor="middle" fill="#ffdf94" font-size="${total>99?14:20}">${total}</text></g>`:'';
 }
-function mapShield(n,p,count){
-  return S.b[n]?.p===p&&GUARD[S.b[n].t]?strengthBadge(garrisonLife(n,p,count)):'';
+function mapShield(n,p,count,state=S){
+  return state.b[n]?.p===p&&GUARD[state.b[n].t]?strengthBadge(count*lifeAt(state,p,n)):'';
 }
-function unitsSvg(){
-  const m={};for(const u of S.u)(m[u.n]??={})[u.p+u.t]=(m[u.n][u.p+u.t]||0)+1;
+function unitsSvg(state=S){
+  const m={};for(const u of state.u)(m[u.n]??={})[u.p+u.t]=(m[u.n][u.p+u.t]||0)+1;
   let h='';for(const n in m){const ks=Object.keys(m[n]).sort().reverse(),both=new Set(ks.map(k=>k[0])).size>1;for(const k of ks){const[x,y]=spot(+k[0],k.slice(1),+n,both);const t=k.slice(1),me=+k[0]==ME,on=me&&picked.size&&sel==n&&selT==t;
-    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k],orderClass(n,+k[0],t,on))}${mapShield(n,+k[0],m[n][k])}</g>`}}
+    h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k],orderClass(n,+k[0],t,on))}${mapShield(n,+k[0],m[n][k],state)}</g>`}}
   return h;
 }
 const ARROW={soldier:'var(--blue)',builder:'#e2690c'};
@@ -964,7 +972,7 @@ function draw(){
     +`<ellipse cy="4" rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="#354b42" opacity=".65"/><ellipse rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="${b?`color-mix(in srgb,${COL[b.p]} 45%,#fff2c8)`:'#fff2c8'}" stroke="${n===sel?'var(--gold)':'#090912'}" stroke-width="${n===sel?8:3.5}"/>`
     +(turns===1?`<ellipse rx="48" ry="36" fill="#ffda54" stroke="#674319" stroke-width="10"/><ellipse class="go" rx="48" ry="36" fill="none" stroke="#ffcf34" stroke-width="7"/>`
       :turns?`<ellipse rx="48" ry="36" fill="none" stroke="#513914" stroke-width="6" stroke-dasharray="10 7" opacity=".65"/><ellipse rx="48" ry="36" fill="none" stroke="#ffdf86" stroke-width="3" stroke-dasharray="10 7"/>`:'')
-    +(nx>=0?g(0,-16,1,ART.nexus(nx))+`<rect x="-37" y="-92" width="74" height="15" rx="5" fill="#12343a"/>`+Array.from({length:MAXHP},(_,k)=>`<rect x="${-34+k*14}" y="-89" width="12" height="9" rx="2" fill="${k<S.hp[nx]?(nx?'#ff6b5e':'#6fa0ff'):'#ffffff30'}"/>`).join(''):b?g(0,-16,1.1,ART[b.t](b.p))+(GUARD[b.t]?'':`<text x="-26" y="-24" font-size="19" text-anchor="middle" fill="#fff" stroke="${COL[b.p]}" stroke-width="5" paint-order="stroke">+${N.site==b.t?2:1}</text>`):pb?`<g opacity=".55">${g(0,-16,1.1,ART[pb](0))}</g>`:N.site?g(0,0,0.78,ART[N.site=="farm"?"food":"stone"]()):'')+`</g></g>`}).join('');
+    +(nx>=0?g(0,-16,1,ART.nexus(nx))+`<rect x="-37" y="-92" width="74" height="15" rx="5" fill="#12343a"/>`+Array.from({length:MAXHP},(_,k)=>`<rect x="${-34+k*14}" y="-89" width="12" height="9" rx="2" fill="${k<S.hp[nx]?(nx?'#ff6b5e':'#6fa0ff'):'#ffffff30'}"/>`).join(''):b?`<g class="structure">`+g(0,-16,1.1,ART[b.t](b.p))+(GUARD[b.t]?'':`<text x="-26" y="-24" font-size="19" text-anchor="middle" fill="#fff" stroke="${COL[b.p]}" stroke-width="5" paint-order="stroke">+${N.site==b.t?2:1}</text>`)+`</g>`:pb?`<g class="structure" opacity=".55">${g(0,-16,1.1,ART[pb](0))}</g>`:N.site?`<g class="resource">${g(0,0,0.78,ART[N.site=="farm"?"food":"stone"]())}</g>`:'')+`</g></g>`}).join('');
   o+=`<g pointer-events="none"><g id="arr" class="${picked.size?'selecting':''}">${arrows()}</g><g id="units">${unitsSvg()}</g><g id="ctl">${busy||S.over!=null?'':nexusBubble()+barBubbles()}</g><g id="fx"></g></g>`;
   for(const n of goal){
     const [x,y]=at(n),turns=DIST[sel][n],soon=turns===1;
@@ -1070,24 +1078,121 @@ function panel(){
   $('log').innerHTML=log.map(l=>`<li><b>Turn ${l.t}.</b> ${l.m}</li>`).join('')||'<li>Nothing yet. Both sides start with a soldier and a builder.</li>';
 }
 
+// Short, locally synthesized effects. Create the audio context on first input.
+const soundButton=$('sound'),soundKey='rhombus-sound';
+let audioCtx,master;
+try{soundButton.setAttribute('aria-pressed',String(localStorage.getItem(soundKey)!=='off'))}catch{}
+function playEffect(effect){
+  if(soundButton.getAttribute('aria-pressed')!=='true'||document.hidden)return;
+  try{
+    if(!audioCtx){
+      audioCtx=new AudioContext();
+      master=audioCtx.createGain();
+      master.gain.value=.35;
+      master.connect(audioCtx.destination);
+    }
+    const ctx=audioCtx;
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    const now=ctx.currentTime;
+    // A tapped glass rings at a steady pitch. Its upper modes fade first.
+    function glass(hz,duration,volume,delay=0){
+      const start=now+delay;
+      for(const [ratio,level,decay] of [[1,1,1],[1.004,.24,.8],[2.68,.16,.32],[4.12,.06,.12]]){
+        const source=ctx.createOscillator(),gain=ctx.createGain(),end=start+duration*decay;
+        source.frequency.value=hz*ratio;
+        gain.gain.setValueAtTime(0,start);
+        gain.gain.linearRampToValueAtTime(volume*level,start+.003);
+        gain.gain.exponentialRampToValueAtTime(.0001,end);
+        source.connect(gain).connect(master);
+        source.start(start);
+        source.stop(end);
+      }
+    }
+    function shatter(){
+      // A sharp crack followed by scattered shards bouncing and settling.
+      const crack=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.13),ctx.sampleRate);
+      const samples=crack.getChannelData(0);
+      for(let i=0;i<samples.length;i++){
+        const t=i/ctx.sampleRate;
+        samples[i]=(Math.random()*2-1)*(.78*Math.exp(-85*t)+.21*Math.exp(-34*t));
+      }
+      const burst=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+      burst.buffer=crack;
+      filter.type='bandpass';
+      filter.frequency.value=3200;
+      filter.Q.value=.65;
+      burst.connect(filter).connect(master);
+      burst.start(now);
+      glass(710,.18,.22);
+      for(let i=0;i<18;i++){
+        const progress=i/18,delay=.008+.48*progress**2+Math.random()*.022;
+        const hz=1350+Math.random()*2550,volume=.095*(1-.76*progress);
+        glass(hz,.09+Math.random()*.24,volume,delay);
+        if(i%3===0)glass(hz,.12,volume*.42,delay+.055+Math.random()*.07);
+      }
+    }
+    switch(effect){
+      case 'menu': glass(1320,.23,.13);break;
+      case 'close': glass(880,.21,.12);break;
+      case 'start': glass(659,.55,.16);glass(988,.62,.15,.09);glass(1319,.85,.13,.18);break;
+      case 'select': glass(1175,.32,.16);break;
+      case 'order': glass(784,.4,.16);glass(1175,.57,.15,.065);break;
+      case 'cancel': glass(880,.25,.14);glass(587,.36,.15,.06);break;
+      case 'more': glass(1397,.24,.12);break;
+      case 'less': glass(932,.24,.13);break;
+      case 'rally': glass(988,.45,.15);glass(1480,.72,.14,.12);break;
+      case 'food': glass(1047,.48,.16);glass(1319,.45,.13,.085);break;
+      case 'stone': glass(659,.62,.22);break;
+      case 'recruit': glass(740,.38,.2);glass(988,.6,.18,.11);break;
+      case 'build': glass(587,.38,.18);glass(784,.4,.16,.1);glass(1175,.62,.15,.2);break;
+      case 'collapse':
+        glass(294,.65,.26);
+        shatter();
+        for(const delay of [.16,.24,.31])glass(440+Math.random()*240,.45,.16,delay);
+        break;
+      case 'built': glass(1047,.58,.16);glass(1568,.82,.12,.065);break;
+      case 'siege': glass(330,.65,.29);shatter();break;
+      case 'turn': glass(523,.78,.22);glass(784,.86,.19,.14);break;
+      case 'battle': shatter();break;
+      case 'win': for(const hz of [523,784,1047,1319])glass(hz,1.5,.12);break;
+      case 'draw': glass(698,1,.2);break;
+      case 'loss': glass(587,.8,.2);glass(392,1.25,.23,.18);break;
+    }
+  }catch{ /* Gameplay remains available without Web Audio. */ }
+}
+soundButton.onclick=()=>{
+  const enabled=soundButton.getAttribute('aria-pressed')!=='true';
+  soundButton.setAttribute('aria-pressed',String(enabled));
+  if(master)master.gain.value=enabled ? .35 : 0;
+  try{localStorage.setItem(soundKey,enabled?'on':'off')}catch{}
+  if(enabled)playEffect('menu');
+};
+
 // ---------- Input ----------
 const stop=()=>{rallyType=null;picked.clear();selT=null};
 function grab(n,t){ // select every unit of one kind on a node, free ones first; again to let go
-  if(picked.size&&sel==n&&selT==t){stop();return draw()}
+  if(picked.size&&sel==n&&selT==t){playEffect('cancel');stop();return draw()}
+  playEffect('select');
   stop();pinnedOrders=null;sel=n;selT=t;const all=pool(),free=all.filter(u=>!plan.ord[u.id]);
   picked=new Set((free.length?free:all).map(u=>u.id));draw();
 }
-function move(n){for(const i of picked)plan.ord[i]={to:n};stop();draw()}
-function cancel(x){if(x=='nx')plan.nx=fresh().nx;else if(x[0]=='b')return drill(+x.slice(1));else for(const i of x.split(','))delete plan.ord[i];draw()}
-const drill=n=>{if(plan.tr.includes(n))plan.tr=plan.tr.filter(m=>m!=n);else if(afford('soldier'))plan.tr.push(n);draw()};
+function move(n){playEffect('order');for(const i of picked)plan.ord[i]={to:n};stop();draw()}
+function cancel(x){if(x[0]=='b')return drill(+x.slice(1));playEffect('cancel');if(x=='nx')plan.nx=fresh().nx;else for(const i of x.split(','))delete plan.ord[i];draw()}
+const drill=n=>{
+  if(plan.tr.includes(n)){plan.tr=plan.tr.filter(m=>m!=n);playEffect('cancel')}
+  else if(afford('soldier')){plan.tr.push(n);playEffect('recruit')}
+  draw();
+};
 function choose(n){
   if(rallyType){
     const points=sel===HOME[ME]?(S.nexusRally??={}):(S.b[sel].rally??={});
+    playEffect(n===sel?'cancel':'rally');
     if(n===sel)delete points[rallyType];
     else points[rallyType]=n;
     stop();draw();save();return;
   }
   if(picked.size&&targets().includes(n))return move(n);
+  playEffect('select');
   pinnedOrders=pinnedOrders===n?null:n;stop();sel=n;draw();
 }
 const idle=()=>!busy&&S.over==null;
@@ -1105,6 +1210,7 @@ board.addEventListener('click',e=>{
   if(f('n')!=null)return choose(+f('n'));
 });
 function clearRally(flag){
+  playEffect('cancel');
   delete rallyPoints(S,sel)[flag.dataset.clearRally];
   rallyType=null;
   draw();save();
@@ -1125,37 +1231,74 @@ $('node-units').onclick=e=>{
   grab(sel,button.dataset.a.split('-').pop());
 };
 $('orders').onclick=e=>{const x=e.target.dataset.x;if(x&&idle())cancel(x)};
-const resize=d=>{const c=picked.size+d,p=pool();picked=new Set(p.slice(0,Math.max(1,Math.min(p.length,c))).map(u=>u.id));draw()};
+const resize=d=>{playEffect(d>0?'more':'less');const c=picked.size+d,p=pool();picked=new Set(p.slice(0,Math.max(1,Math.min(p.length,c))).map(u=>u.id));draw()};
 $('dock').addEventListener('click',e=>{
   const type=e.target.closest('[data-flag]')?.dataset.flag;
   if(!type||!idle())return;
   const cancel=rallyType===type;
+  playEffect(cancel?'cancel':'select');
   stop();pinnedOrders=null;
   if(!cancel)rallyType=type;
   draw();
 });
 $('nx').onclick=e=>{const a=e.target.closest('button')?.dataset.a,x=plan.nx;if(!a||!idle())return;
   if(a=='soldier'&&x.k==a)plan.nx=x.c<MAXTRAIN&&afford(a)?{k:a,c:x.c+1}:fresh().nx;
-  else plan.nx=x.k==a?fresh().nx:{k:a,c:1};draw()};
+  else plan.nx=x.k==a?fresh().nx:{k:a,c:1};
+  playEffect(plan.nx.k!==a?'cancel':a==='food'||a==='stone'?a:'recruit');
+  draw()};
 $('bld').onclick=e=>{if(e.target.closest('#a-drill'))return idle()&&drill(sel);const k=e.target.closest('button')?.dataset.a?.slice(2);if(!k||!idle())return;
   const bs=mineAt(sel).filter(u=>u.t=='builder'),u=bs.find(u=>plan.ord[u.id]?.build)||bs.find(u=>picked.has(u.id));
+  playEffect(plan.ord[u.id]?.build==k?'cancel':'build');
   if(plan.ord[u.id]?.build==k)delete plan.ord[u.id];else plan.ord[u.id]={build:k};stop();draw()};
 // pop-up panels
+for(const dialog of document.querySelectorAll('dialog')){
+  dialog.addEventListener('cancel',()=>playEffect('close'));
+}
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('dialog');
-  if(o)$(o.dataset.open).showModal();
+  if(o){$(o.dataset.open).showModal();playEffect('menu')}
   else if(d&&(e.target==d||e.target.closest('[data-close]'))){ // the close button, or a click outside the panel
     const q=d.getBoundingClientRect(),out=e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom;
-    if(e.target!=d||out)d.close()}
+    if(e.target!=d||out){d.close();playEffect('close')}}
 });
-$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';if(document.documentElement.lang==='es')$('lose').textContent=translate($('lose').textContent);$('dNew').showModal()};
+$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';if(document.documentElement.lang==='es')$('lose').textContent=translate($('lose').textContent);$('dNew').showModal();playEffect('menu')};
 $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
-  pinnedOrders=null;level=+b.dataset.l;S=newGame();lastNexus=null;plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save()};
+  pinnedOrders=null;level=+b.dataset.l;S=newGame();lastNexus=null;plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save();playEffect('start')};
 
 // ---------- Playing a turn ----------
 const wait=ms=>new Promise(r=>setTimeout(r,slow?ms:0));
 const tween=(ms,f)=>new Promise(r=>{if(!slow||document.hidden){f(1);return r()}const t0=performance.now();let done=false;const end=()=>{if(!done){done=true;f(1);r()}};setTimeout(end,ms+400);const st=t=>{if(done)return;const k=Math.min(1,Math.max(0,(t-t0)/ms));if(k==1)return end();f(k*k*(3-2*k));requestAnimationFrame(st)};requestAnimationFrame(st)});
-const burst=(x,y,loss)=>`<g transform="translate(${x} ${y})"><path d="M0-46L11-17 42-24 20 1 40 27 9 18 0 48-10 18-41 27-20 1-42-24-11-17z" fill="var(--gold)" stroke="#fff" stroke-width="5"/>${loss.map((l,p)=>l?`<text x="${loss[0]&&loss[1]?(p?17:-17):0}" y="9" font-size="25" text-anchor="middle" fill="${COL[p]}" stroke="#fff" stroke-width="5" paint-order="stroke">-${l}</text>`:'').join('')}</g>`;
+const shardStyle=color=>`fill="${color}" stroke="#294559" stroke-width="2.5" stroke-linejoin="round"`;
+const buildingShardStyle=(p,i)=>shardStyle([COL[p],'#fff','#b9efff'][i%3]);
+function burst(x,y,loss){
+  const shards=Array.from({length:8},(_,i)=>
+    `<path d="M-4 3L0 -10L5 4Z" ${shardStyle([COL[0],'#e1fbff',COL[1],'#fff'][i%4])}/>`).join('');
+  return `<g class="clash" transform="translate(${x} ${y})">
+    <circle fill="none" stroke="#fff4ba" stroke-width="4"/>
+    <g>${shards}</g>
+    <path d="M0-46L11-17 42-24 20 1 40 27 9 18 0 48-10 18-41 27-20 1-42-24-11-17z" fill="var(--gold)" stroke="#fff" stroke-width="5"/>
+    ${loss.map((l,p)=>l?`<text x="${loss[0]&&loss[1]?(p?17:-17):0}" y="9" font-size="25" text-anchor="middle" fill="${COL[p]}" stroke="#fff" stroke-width="5" paint-order="stroke">-${l}</text>`:'').join('')}</g>`;
+}
+async function animateCombat(fx,ms){
+  const clashes=fx.querySelectorAll('.clash');
+  if(!clashes.length)return wait(ms);
+  await tween(ms,k=>{
+    const spread=Math.min(1,k*1.6);
+    for(const clash of clashes){
+      const [ring,debris,flash]=clash.children;
+      ring.setAttribute('r',12+58*spread);
+      ring.setAttribute('opacity',1-spread);
+      flash.setAttribute('transform',`scale(${1+.24*Math.sin(Math.PI*Math.min(1,k*6))})`);
+      flash.setAttribute('opacity',1-spread);
+      debris.setAttribute('opacity',Math.min(1,(1-k)*3));
+      Array.from(debris.children).forEach((piece,i)=>{
+        const angle=i*Math.PI/4,r=(48+i%3*13)*(1-(1-k)**3);
+        const x=Math.cos(angle)*r,y=Math.sin(angle)*r*.78+38*k*k-22*k;
+        piece.setAttribute('transform',`translate(${x} ${y}) rotate(${i*47+k*300})`);
+      });
+    }
+  });
+}
 const plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`,nameB=t=>NAME[t];
 function tell(ev){
   const m=[],add=(c,t)=>m.push(`<span class="e ${c}">${t}</span>`),lose=l=>l[0]&&l[1]?`you lost ${l[0]}, red lost ${l[1]}`:l[0]?`you lost ${l[0]}`:l[1]?`red lost ${l[1]}`:'nobody died';
@@ -1169,8 +1312,71 @@ function tell(ev){
     if(ev.harvest[p])add(c,`${w} harvested ${HARVEST} ${ev.harvest[p]}.`)}
   return m.join('');
 }
+async function raiseBuildings(built){
+  // Each shard carries a triangular slice of the finished building.
+  const rim=[[-42,-68],[0,-68],[42,-68],[42,-24],[42,14],[0,14],[-42,14],[-42,-24]];
+  const sites=built.map(({n,t,p})=>{
+    const base=board.querySelector(`.node[data-n="${n}"] > g`);
+    base.querySelector('.structure,.resource')?.remove();
+    const art=g(0,-16,1.1,ART[t](p)),id=`assembly-${n}`;
+    const pieces=rim.map((point,i)=>{
+      const points=`0,-24 ${point} ${rim[(i+1)%rim.length]}`;
+      return `<g>
+        <clipPath id="${id}-${i}"><polygon points="${points}"/></clipPath>
+        <g clip-path="url(#${id}-${i})"><use href="#${id}"/></g>
+        <polygon points="${points}" ${buildingShardStyle(p,i)}/>
+      </g>`;
+    }).join('');
+    base.insertAdjacentHTML('beforeend',`<g class="structure">
+      <defs><g id="${id}">${art}</g></defs><g>${pieces}</g></g>`);
+    return {site:base.lastElementChild,art};
+  });
+  await tween(680,k=>{
+    for(const {site} of sites){
+      Array.from(site.lastElementChild.children).forEach((piece,i)=>{
+        const angle=(i-2.5)*Math.PI/4;
+        const remaining=Math.max(0,1-k*(1.12+.05*(i%4)));
+        const distance=(42+8*(i%3))*remaining;
+        const spin=(i%2?1:-1)*95*remaining;
+        piece.setAttribute('transform',`translate(${Math.cos(angle)*distance} ${Math.sin(angle)*distance-24}) rotate(${spin}) scale(${.16+.84*(1-remaining)**3}) translate(0 24)`);
+        piece.lastElementChild.setAttribute('opacity',Math.min(1,(1-k)*5));
+      });
+    }
+  });
+  // Remove clip boundaries once assembled to avoid hairline seams.
+  for(const {site,art} of sites)site.innerHTML=art;
+  playEffect('built');
+}
+async function collapseBuildings(lost,fx){
+  playEffect('collapse');
+  if(!slow||document.hidden)return;
+  // A building can be completed and captured within the same turn.
+  fx.innerHTML=lost.map(({n,t,p})=>{
+    board.querySelector(`[data-n="${n}"] .structure`)?.setAttribute('visibility','hidden');
+    const [x,y]=at(n);
+    const shards=Array.from({length:8},(_,i)=>
+      `<path d="M-5 3L0 -9L5 5Z" ${buildingShardStyle(p,i)}/>`).join('');
+    return `<g transform="translate(${x} ${y})"><g>${g(0,-16,1.1,ART[t](p))}</g><ellipse fill="none" stroke="#fff4ba" stroke-width="4"/><g>${shards}</g></g>`;
+  }).join('');
+  await tween(640,k=>{
+    for(const group of fx.children){
+      const [building,ring,debris]=group.children,fall=Math.min(1,k*3);
+      building.setAttribute('transform',`translate(${3*Math.sin(24*k)} 0) rotate(${fall*16}) scale(1 ${1-fall*fall})`);
+      ring.setAttribute('rx',62*k);
+      ring.setAttribute('ry',36*k);
+      ring.setAttribute('opacity',1-k);
+      debris.setAttribute('opacity',Math.min(1,(1-k)*3));
+      Array.from(debris.children).forEach((piece,i)=>{
+        const angle=i*2.4,x=Math.cos(angle)*62*k;
+        const y=-18*(1-k)+Math.sin(angle)*29*k-(32+i%5*11)*4*k*(1-k);
+        piece.setAttribute('transform',`translate(${x} ${y}) rotate(${i*47+k*360})`);
+      });
+    }
+  });
+  fx.innerHTML='';
+}
 $('go').onclick=async()=>{
-  if(busy||S.over!=null)return;pinnedOrders=null;busy=true;stop();draw();
+  if(busy||S.over!=null)return;pinnedOrders=null;busy=true;playEffect('turn');stop();draw();
   await new Promise(r=>setTimeout(r,30));
   const foe=think(S,AI,level); // decided from the visible board only, never from your plan
   const{S:next,ev}=resolve(S,[plan,foe]),t=S.turn;
@@ -1183,10 +1389,15 @@ $('go').onclick=async()=>{
   });
   const pos=k=>mv.forEach((m,i)=>els[i].setAttribute('transform',`translate(${m.a[0]+(m.b[0]-m.a[0])*k} ${m.a[1]+(m.b[1]-m.a[1])*k})`));
   set(false);pos(0);await tween(380,k=>pos(k/2));
-  if(ev.cross.length){fx.innerHTML=ev.cross.map(c=>{const a=at(c.a),b=at(c.b);return burst((a[0]+b[0])/2,(a[1]+b[1])/2,c.loss)}).join('');await wait(650);fx.innerHTML=''}
-  set(true);await tween(380,k=>pos(.5+k/2));
+  set(true);
+  if(ev.cross.length){playEffect('battle');fx.innerHTML=ev.cross.map(c=>{const a=at(c.a),b=at(c.b);return burst((a[0]+b[0])/2,(a[1]+b[1])/2,c.loss)}).join('');await animateCombat(fx,650);fx.innerHTML=''}
+  await tween(380,k=>pos(.5+k/2));
+  if(ev.built.length)await raiseBuildings(ev.built);
+  U.innerHTML=unitsSvg(next);
   const hits=[0,1].filter(p=>ev.hits[p]);
-  if(ev.fights.length||hits.length){fx.innerHTML=ev.fights.filter(c=>c.loss[0]+c.loss[1]).map(c=>burst(...at(c.n),c.loss)).join('')+hits.map(p=>{const[x,y]=at(HOME[p]);return`<text x="${x}" y="${y-54}" font-size="30" text-anchor="middle" fill="#fff" stroke="${COL[p]}" stroke-width="7" paint-order="stroke">Castle -${ev.hits[p]}</text>`}).join('');await wait(850)}
+  if(ev.fights.length||hits.length){playEffect(hits.length?'siege':'battle');fx.innerHTML=ev.fights.map(c=>burst(...at(c.n),c.loss)).join('')+hits.map(p=>{const[x,y]=at(HOME[p]);return`<text x="${x}" y="${y-54}" font-size="30" text-anchor="middle" fill="#fff" stroke="${COL[p]}" stroke-width="7" paint-order="stroke">Castle -${ev.hits[p]}</text>`}).join('');await animateCombat(fx,850)}
+  if(ev.lostB.length)await collapseBuildings(ev.lostB,fx);
+  if(next.over!=null)playEffect(next.over==='draw'?'draw':next.over===ME?'win':'loss');
   S=next;log.unshift({t,m:tell(ev)});log=log.slice(0,40);lastNexus=plan.nx;plan=nextPlan();busy=false;draw();save();
 };
 
