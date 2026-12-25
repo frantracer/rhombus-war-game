@@ -54,7 +54,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 <section id="left">
 <div class="score"><div class="side" id="s0"></div><div class="side r" id="s1"></div>
 </div>
-<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><select id="language" aria-label="Language" title="Language"><option value="en">English</option><option value="es">Español</option></select><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
+<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><div id="language" role="group" aria-label="Language"><button type="button" lang="en" value="en" aria-label="English" title="English">🇬🇧</button><button type="button" lang="es" value="es" aria-label="Español" title="Español">🇪🇸</button></div><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
 <div id="over" hidden aria-live="polite"><div id="result"></div><button id="play-again">New game</button></div>
 <svg id="board" viewBox="0 0 924 924" role="group" aria-label="Game map"></svg>
 </section>
@@ -240,12 +240,13 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   #dock .recruit .l{position:absolute;clip-path:inset(50%)}
   #dock .recruit .flag{position:absolute;right:0;top:0;min-height:28px;width:30px}
 }
-#language{font:600 13px system-ui;color:white;background:var(--card);border:1px solid #ffffff36;border-radius:8px;padding:4px;cursor:pointer}
+#language{display:flex;gap:2px}
+#language button{font-size:21px;line-height:1}
 @media(min-width:1000px){html:lang(es) .score:before{content:'Ejércitos'}}
 @media(max-width:480px){
  #side{grid-template-columns:auto 1fr auto}
  #turn{justify-content:center}
- #language{font-size:12px;padding:0;width:68px}
+ #side #language button{width:32px;font-size:19px}
  #side #go{font-size:13px;padding:0 5px}
 }
 </style>
@@ -683,16 +684,20 @@ function visitLabels(root,visit){
 }
 visitLabels(document.body,(node,key)=>labels.push([node,key,node[key]]));
 function setLanguage(lang){
-  document.documentElement.lang=language.value=lang;
+  document.documentElement.lang=lang;
+  for(const button of language.children)button.setAttribute('aria-pressed',button.value===lang);
   rules.innerHTML=ruleText[lang];
   for(const [node,key,en] of labels)node[key]=lang==='es'?translate(en):en;
 }
 let initialLanguage='en';
 try{if(localStorage.getItem('rhombus-language')==='es')initialLanguage='es'}catch{}
 setLanguage(initialLanguage);
-language.onchange=()=>{
-  setLanguage(language.value);
-  try{localStorage.setItem('rhombus-language',language.value)}catch{}
+language.onclick=event=>{
+  if(event.detail>0)event.target.blur();
+  const lang=event.target.value;
+  if(!lang||lang===document.documentElement.lang)return;
+  setLanguage(lang);
+  try{localStorage.setItem('rhombus-language',lang)}catch{}
   draw();
 };
 
@@ -825,7 +830,7 @@ function arrows(preview=null){
     const start=clearance(f,dy),end=clearance(t,-dy);
     const s=q((start+6)/l),e=q(1-(end+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
     const M=q((start+Math.max(3,(l-start-end)/2-10))/l);
-    h+=`<g data-from="${f}"><g data-x="${ids}"><title>${language.value==='es'?'Cancelar movimiento':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+    h+=`<g data-from="${f}"><g data-x="${ids}"><title>${document.documentElement.lang==='es'?'Cancelar movimiento':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
       +`</g>`;
     h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
     h+='</g>';
@@ -886,7 +891,7 @@ function draw(){
   board.innerHTML=o+mapFlags();focusOrders(null);
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
-  if(language.value==='es'){
+  if(document.documentElement.lang==='es'){
     for(const id of ['s0','s1','tn','go','board','node-info','node-units','nx','bld','orders','result','log'])
       visitLabels($(id),(node,key)=>node[key]=translate(node[key]));
   }
@@ -1050,7 +1055,7 @@ document.addEventListener('click',e=>{
     const q=d.getBoundingClientRect(),out=e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom;
     if(e.target!=d||out)d.close()}
 });
-$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';if(language.value==='es')$('lose').textContent=translate($('lose').textContent);$('dNew').showModal()};
+$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';if(document.documentElement.lang==='es')$('lose').textContent=translate($('lose').textContent);$('dNew').showModal()};
 $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
   pinnedOrders=null;level=+b.dataset.l;S=newGame();lastNexus=null;plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save()};
 
