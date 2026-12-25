@@ -248,14 +248,14 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 <dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red nexus from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
 <p><b>Each turn.</b> Give the nexus one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
 <p><b>Fighting.</b> Soldiers start with 1 shield and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
-<p><b>Builders.</b> Any unit can move to any neighbouring node. Builders from both sides that end a turn on the same node kill each other, one for one. A builder survives one attacker in friendly barracks and two in a friendly fortress.</p>
+<p><b>Builders.</b> Builders from both sides that end a turn on the same node kill each other, one for one. A builder survives one attacker in friendly barracks and two in a friendly fortress.</p>
 <p><b>Gold shields.</b> The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
 <p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers to kill one. Shields refresh every turn.</p>
 <p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the nexus. All its owner's units get 1 extra shield inside, builders too.</p>
 <p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
 <p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
 <p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap a glowing destination. Soldier orders are solid blue arrows, builder orders are dotted orange ones. Each unit type has its own arrow. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus repeats its last order each turn. If you cannot afford it, the nexus harvests food instead.</p></div></dialog>
+<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The nexus repeats its last order each turn. If you cannot afford it, the nexus harvests food instead.</p></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -279,6 +279,15 @@ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   if(i==j&&i<4)link(id(i,j),id(i+1,j+1));
 }
 const DIST=NODES.map((_,s)=>{const d=Array(25).fill(99);d[s]=0;const q=[s];for(const n of q)for(const m of ADJ[n])if(d[m]>d[n]+1){d[m]=d[n]+1;q.push(m)}return d});
+function route(from,to){
+  const steps=[];
+  while(DIST[from][to]>0){
+    from=ADJ[from].find(n=>DIST[n][to]===DIST[from][to]-1);
+    steps.push(from);
+  }
+  return steps;
+}
+
 
 // ---------- Resources: random each game, mirrored across the river ----------
 const MIRROR=NODES.map(({i,j})=>id(4-j,4-i));
@@ -318,7 +327,11 @@ function resolve(S0,plans){
     if(x.k=='food'){S.f[p]+=HARVEST;ev.harvest[p]='food'}else if(x.k=='stone'){S.s[p]+=HARVEST;ev.harvest[p]='stone'}
     else{ev.trained[p]=x;for(let i=0;i<x.c;i++)S.u.push({id:S.next++,p,t:x.k,n:HOME[p]})}
   }
-  for(const u of S.u){const o=plans[u.p].ord[u.id];u.from=u.n;u.to=o&&o.to!=null&&ADJ[u.n].includes(o.to)?o.to:u.n;u.build=o&&o.build}
+  for(const u of S.u){const o=plans[u.p].ord[u.id];u.from=u.n;u.to=route(u.n,o?.to)[0]??u.n;
+    if(o?.to!=null&&u.to!==o.to)u.destination=o.to;
+    else delete u.destination;
+    u.build=o&&o.build;
+  }
   // soldiers that swap places meet on the path
   for(const[a,b]of EDGES)for(const[x,y]of[[a,b],[b,a]]){
     const A=S.u.filter(u=>u.p==0&&u.from==x&&u.to==y),B=S.u.filter(u=>u.p==1&&u.from==y&&u.to==x);
@@ -469,6 +482,7 @@ const fresh=()=>({...emptyPlan(),nx:{k:'food',c:1}});
 let lastNexus=null;
 function nextPlan(){
   const next=fresh();
+  for(const u of S.u)if(u.p===ME&&u.destination!=null)next.ord[u.id]={to:u.destination};
   if(lastNexus){
     const cost=planCost({...next,nx:lastNexus});
     if(cost.f<=S.f[ME]&&cost.s<=S.s[ME])next.nx={...lastNexus};
@@ -541,9 +555,14 @@ function unitsSvg(){
     h+=`<g transform="translate(${x} ${y})" ${me?`data-k="${n},${t}"`:''}>${me?`<rect x="${t=='soldier'?-44:-22}" y="-55" width="66" height="84" fill="transparent"/>`:''}${on?'<ellipse cy="14" rx="22" ry="10" fill="var(--gold)" stroke="#fff" stroke-width="4"/>':''}${token(+k[0],t,m[n][k],orderClass(n,+k[0],t,on))}${mapShield(n,+k[0],m[n][k])}</g>`}}
   return h;
 }
-const ARROW={soldier:{c:'var(--blue)',dash:''},builder:{c:'#e2690c',dash:'stroke-dasharray="3 13"'}};
+const ARROW={soldier:'var(--blue)',builder:'#e2690c'};
 let pinnedOrders=null;
 function focusOrders(n){
+  if(picked.size){
+    const layer=$('arr');
+    if(layer)layer.innerHTML=arrows(n);
+    return;
+  }
   const routes=board.querySelectorAll('#arr [data-from]');
   const active=[...routes].some(r=>+r.dataset.from===n)?n:pinnedOrders;
   const dim=!picked.size&&[...routes].some(r=>+r.dataset.from===active);
@@ -558,11 +577,23 @@ board.addEventListener('pointerleave',()=>focusOrders(null));
 board.addEventListener('focusin',previewOrders);
 board.addEventListener('focusout',()=>focusOrders(null));
 
-function arrows(){
+function arrows(preview=null){
   const m={};let h='';
-  for(const u of S.u)if(u.p==ME&&plan.ord[u.id]?.to!=null)(m[[u.n,plan.ord[u.id].to,u.t]]??=[]).push(u.id);
+  for(const u of S.u)if(u.p===ME){
+    const selected=picked.has(u.id);
+    if(picked.size&&!selected)continue;
+    const to=selected&&preview!=null&&preview!==sel?preview:plan.ord[u.id]?.to;
+    if(to==null)continue;
+    let from=u.n;
+    for(const step of route(from,to)){
+      (m[[from,step,u.t]]??=[]).push(u.id);
+      if(!selected)break;
+      from=step;
+    }
+  }
   for(const[k,ids]of Object.entries(m)){
-    const[f,t,ty]=k.split(','),A=ARROW[ty];
+    const[f,t,ty]=k.split(','),color=ARROW[ty];
+    const dash=picked.size&&+f!==sel?'stroke-dasharray="3 13"':'';
     const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
     // Vertical lanes stay on the same screen side. Horizontal and diagonal
     // lanes follow the direction of travel, with soldiers on the left.
@@ -577,7 +608,7 @@ function arrows(){
     const start=clearance(f,dy),end=clearance(t,-dy);
     const s=q((start+6)/l),e=q(1-(end+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
     const M=q((start+Math.max(3,(l-start-end)/2-10))/l);
-    h+=`<g data-from="${f}"><g data-x="${ids}"><title>Cancel movement order</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${A.c}" stroke-width="8" stroke-linecap="round" ${A.dash}/><path d="M12 0L-6-10V10z" fill="${A.c}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+    h+=`<g data-from="${f}"><g data-x="${ids}"><title>Cancel movement order</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
       +`</g>`;
     h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
     h+='</g>';
@@ -595,22 +626,31 @@ const barBubbles=()=>bars(S,ME).map(n=>{
 }).join('');
 const nexusBubble=()=>{const[x,y]=commandSpot(HOME[ME]),k=plan.nx.k,c=plan.nx.c;return`<g transform="translate(${x} ${y})"><circle r="21" fill="#fff" stroke="var(--blue)" stroke-width="3"/>${g(0,k=='soldier'||k=='builder'?6:2,.62,ART[k](0))}${c>1?badge(17,-14,c,0):''}</g>`};
 // where the selected units may go
-const targets=()=>picked.size&&sel!=null?ADJ[sel]:[];
+const targets=()=>picked.size&&sel!=null?NODES.map((_,n)=>n).filter(n=>n!==sel):[];
 const mineAt=n=>S.u.filter(u=>u.p==ME&&u.n==n);
 function draw(){
   const foc=document.activeElement?.dataset?.n;
   const goal=new Set(targets()),order=[...NODES.keys()].sort((a,b)=>at(a)[1]-at(b)[1]);
   let o=land();
   o+=order.map(n=>{const[x,y]=at(n),N=NODES[n],b=S.b[n],pb=S.u.map(u=>u.p==ME&&u.n==n&&plan.ord[u.id]?.build).find(Boolean),nx=HOME.indexOf(n);
+    const turns=goal.has(n)?DIST[sel][n]:0;
     const cnt=[0,1].map(p=>['soldier','builder'].map(t=>[S.u.filter(u=>u.n==n&&u.p==p&&u.t==t).length,t]).filter(a=>a[0]).map(([count,t])=>{
       const life=garrisonLife(n,p,count);
       return (p?'red ':'your ')+count+' '+t+', strength '+life;
     }).join(', ')).filter(Boolean).join(', ');
-    return`<g class="node" data-n="${n}" tabindex="0" role="button" aria-label="${N.name}${b?', '+(b.p?'red ':'your ')+NAME[b.t]:''}${N.site&&!b?', '+(N.site=='farm'?'wheat field':'rock'):''}${cnt?', '+cnt:''}${goal.has(n)?', move here':''}"><g transform="translate(${x} ${y})"><circle class="hit" r="62" fill="transparent"/>`
+    return`<g class="node" data-n="${n}" tabindex="0" role="button" aria-label="${N.name}${b?', '+(b.p?'red ':'your ')+NAME[b.t]:''}${N.site&&!b?', '+(N.site=='farm'?'wheat field':'rock'):''}${cnt?', '+cnt:''}${turns?', move here in '+turns+(turns===1?' turn':' turns'):''}"><g transform="translate(${x} ${y})"><circle class="hit" r="62" fill="transparent"/>`
     +`<ellipse cy="4" rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="#354b42" opacity=".65"/><ellipse rx="${nx<0?33:48}" ry="${nx<0?24:31}" fill="${b?`color-mix(in srgb,${COL[b.p]} 45%,#fff2c8)`:'#fff2c8'}" stroke="${n===sel?'var(--gold)':'#876237'}" stroke-width="${n===sel?8:3.5}"/>`
-    +(goal.has(n)?`<ellipse rx="39" ry="29" fill="#ffda54" stroke="#674319" stroke-width="10"/><ellipse class="go" rx="39" ry="29" fill="none" stroke="#ffbf13" stroke-width="6"/><ellipse rx="32" ry="22" fill="none" stroke="#fff9cd" stroke-width="3"/>`:'')
+    +(turns===1?`<ellipse rx="48" ry="36" fill="#ffda54" stroke="#674319" stroke-width="10"/><ellipse class="go" rx="48" ry="36" fill="none" stroke="#ffcf34" stroke-width="7"/>`
+      :turns?`<ellipse rx="48" ry="36" fill="none" stroke="#513914" stroke-width="6" stroke-dasharray="10 7" opacity=".65"/><ellipse rx="48" ry="36" fill="none" stroke="#ffdf86" stroke-width="3" stroke-dasharray="10 7"/>`:'')
     +(nx>=0?g(0,-16,1,ART.nexus(nx))+`<rect x="-37" y="-92" width="74" height="15" rx="5" fill="#12343a"/>`+Array.from({length:MAXHP},(_,k)=>`<rect x="${-34+k*14}" y="-89" width="12" height="9" rx="2" fill="${k<S.hp[nx]?(nx?'#ff6b5e':'#6fa0ff'):'#ffffff30'}"/>`).join(''):b?g(0,-16,1.1,ART[b.t](b.p))+(GUARD[b.t]?'':`<text x="-26" y="-24" font-size="19" text-anchor="middle" fill="#fff" stroke="${COL[b.p]}" stroke-width="5" paint-order="stroke">+${N.site==b.t?2:1}</text>`):pb?`<g opacity=".55">${g(0,-16,1.1,ART[pb](0))}</g>`:N.site?g(0,0,0.78,ART[N.site=="farm"?"food":"stone"]()):'')+`</g></g>`}).join('');
   o+=`<g pointer-events="none"><g id="arr" class="${picked.size?'selecting':''}">${arrows()}</g><g id="units">${unitsSvg()}</g><g id="ctl">${busy||S.over!=null?'':nexusBubble()+barBubbles()}</g><g id="fx"></g></g>`;
+  for(const n of goal){
+    const [x,y]=at(n),turns=DIST[sel][n],soon=turns===1;
+    o+=`<g transform="translate(${x+43} ${y-32})" pointer-events="none">
+      <circle r="15" fill="${soon?'#ffcf34':'#253344'}" stroke="${soon?'#513914':'#ffdf86'}" stroke-width="2.5"/>
+      <text y="7" text-anchor="middle" font-size="20" font-weight="800" fill="${soon?'#30200a':'#ffdf86'}">${turns}</text>
+    </g>`;
+  }
   board.innerHTML=o;focusOrders(null);
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
@@ -700,14 +740,14 @@ function move(n){for(const i of picked)plan.ord[i]={to:n};stop();draw()}
 function cancel(x){if(x=='nx')plan.nx=fresh().nx;else if(x[0]=='b')return drill(+x.slice(1));else for(const i of x.split(','))delete plan.ord[i];draw()}
 const drill=n=>{if(plan.tr.includes(n))plan.tr=plan.tr.filter(m=>m!=n);else if(afford('soldier'))plan.tr.push(n);draw()};
 function choose(n){
-  if(picked.size&&ADJ[sel].includes(n))return move(n);
+  if(picked.size&&targets().includes(n))return move(n);
   pinnedOrders=pinnedOrders===n?null:n;stop();sel=n;draw();
 }
 const idle=()=>!busy&&S.over==null;
 board.addEventListener('click',e=>{
   if(!idle())return;const f=q=>e.target.closest(`[data-${q}]`)?.dataset[q];
   if(f('x')!=null)return cancel(f('x'));if(f('b')!=null)return drill(+f('b'));
-  if(f('k')!=null){const[n,t]=f('k').split(',');return picked.size&&ADJ[sel].includes(+n)?move(+n):grab(+n,t)}
+  if(f('k')!=null){const[n,t]=f('k').split(',');return picked.size&&targets().includes(+n)?move(+n):grab(+n,t)}
   if(f('n')!=null)return choose(+f('n'));
 });
 board.addEventListener('keydown',e=>{const n=e.target.closest('[data-n]');if(n&&idle()&&(e.key=='Enter'||e.key==' ')){e.preventDefault();choose(+n.dataset.n)}});
@@ -779,7 +819,7 @@ $('go').onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 // ---------- Saving in this browser ----------
-const KEY='rhombus-war-1',state=()=>({S,log,level,lastNexus});
+const KEY='rhombus-war-1',state=()=>({S,log,level,lastNexus,plan});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 function boot(d){
   if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
