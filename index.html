@@ -231,7 +231,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .recruit{display:flex;gap:3px}
 #dock .recruit>button:first-child{flex:1}
 #dock .recruit .flag{color:var(--gold);width:32px;display:grid;place-items:center;grid-template-columns:1fr}
-#dock .flag>svg{width:23px;height:23px}
+#dock .flag>svg{width:20px;height:23px}
 @media(max-width:999px){
   #dock .recruit{position:relative;display:grid}
   #dock .recruit>button:first-child{grid-template-columns:1fr;padding:0}
@@ -249,6 +249,62 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
  #turn{justify-content:center}
  .language-picker{width:34px;font-size:19px}
  #side #go{font-size:13px;padding:0 5px}
+}
+/* Stained glass frames and controls */
+:root{
+  --lead:#080912;
+  --frieze:url("assets/tracery.svg") repeat-x center top / 80px 16px;
+  --glass:linear-gradient(125deg,#ffffff12 10px,#080912 10.5px 12px,transparent 12.5px),
+          linear-gradient(305deg,#06112e42 10px,#080912 10.5px 12px,transparent 12.5px);
+  --frame:inset 0 0 0 2px #dbac57,0 0 0 3px var(--lead),0 8px 18px #02051266;
+}
+.side,#panel,dialog,#dock{border-color:var(--lead);border-radius:8px}
+.side,#panel,dialog{background:#121f32;box-shadow:var(--frame)}
+.side{--wash:#183e82;--accent:#8edbff}
+.side.r{--wash:#7c1d34;--accent:#ffada0}
+.side header,.side.r header{
+  background:var(--glass),var(--wash);color:#fff7dd;
+  border-bottom:3px solid var(--lead);text-shadow:0 1px 3px #000;
+}
+.hp i{border-radius:1px;box-shadow:0 0 0 1px var(--lead);transform:skew(-12deg)}
+.own{background:#1b3247;border-top:2px solid var(--lead)}
+#panel{background:var(--frieze),#121f32}
+.caption,.top h2,#mine h2,.brand{color:#ffda80;text-shadow:0 2px var(--lead)}
+.caption,#mine h2{display:flex;align-items:center;gap:9px}
+.caption:before,#mine h2:before{
+  content:"";width:9px;height:9px;transform:rotate(45deg);
+  background:linear-gradient(45deg,#e79425 50%,#fff0a1 50%);
+  box-shadow:0 0 0 2px var(--lead);
+}
+#mine{border-top:2px solid #96733f}
+#node-info{color:#e1f4ff}
+#orders li,.menu-empty{background:#0d1929;border:2px solid var(--lead);border-radius:5px}
+#side button:not(#go),.language-picker,.acts button,.top button,#levels button,#play-again{
+  background:var(--glass),#24476a;color:#fff9e6;border:2px solid var(--lead);
+  border-radius:6px;box-shadow:inset 0 0 0 1px #77b9c9;
+  text-shadow:0 1px 3px #000;
+}
+#go,#play-again,#levels button:hover{
+  background:var(--glass),linear-gradient(#ffe69a,#f3ae36);color:#231403;
+  border:2px solid var(--lead);border-radius:6px;text-shadow:none;
+  box-shadow:inset 0 0 0 1px #fff3bb,0 3px var(--lead);
+}
+#dock .acts button[aria-pressed=true]{
+  background:var(--glass),#175e61;color:#fff5ce;
+  box-shadow:inset 0 0 0 3px #ffd361;
+}
+#dock .acts button:disabled{filter:saturate(.35)}
+button:enabled:focus-visible{outline:3px solid #fff3a0;outline-offset:1px}
+dialog .top{background:var(--frieze),#121f32;padding-top:28px;border-bottom:2px solid #b68b49}
+dialog::backdrop{background:#030614bb}
+@media(min-width:1000px){
+  #panel{padding-top:32px}
+  .side .own{background:var(--frieze),#1b3247;padding-top:26px}
+}
+@media(max-width:999px){
+  #panel{background:none;box-shadow:none}
+  #dock{background:#121f32;box-shadow:0 -3px var(--lead),0 -5px #dbac57,0 -8px var(--lead);border-radius:0}
+  .side{box-shadow:0 0 0 2px var(--lead)}
 }
 </style>
 <section id="panel" aria-label="Orders">
