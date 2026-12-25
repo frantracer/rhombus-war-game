@@ -98,8 +98,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 #log{margin:0;padding:0;list-style:none;font-size:15px}
 #log .e{display:block;padding-left:16px;position:relative}#log .e::before{content:'';position:absolute;left:0;top:7px;width:9px;height:9px;border-radius:50%;background:#8a979b}#log .m::before{background:var(--blue)}#log .f::before{background:var(--red)}
 #log li{padding:6px 0;border-top:1px solid var(--soft)}
-#left{position:relative}#over{position:absolute;z-index:3;left:50%;top:55%;transform:translate(-50%,-50%);width:min(340px,88%);text-align:center;box-shadow:0 6px 24px #0006;border-radius:18px;padding:18px;background:var(--gold);color:#12343a}#over[hidden]{display:none}
-#play-again{margin-top:12px;padding:10px 24px;background:#12343a;color:white;font-size:20px}
+#left{position:relative}#over[hidden]{display:none}
 @media(max-width:600px){main{padding:4px 6px 0}#board{width:calc(100% + 12px);margin-inline:-6px}#side{gap:4px;margin-top:5px}.score{gap:6px}#board{margin-top:0}main{gap:10px}.score{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.score{position:relative}.side header{padding:2px 8px;gap:4px}.side .hp i{display:none}.hp::before{content:'◆'}#side svg{width:18px;height:18px}.res{padding:2px 2px 0}.res>span{gap:2px;font-size:14px}.res svg{width:20px;height:20px}.res b{font-size:18px}.own{padding:1px 2px 2px}.own li{font-size:14px;gap:0}.own svg{width:18px;height:18px}}
 @media(max-width:999px){#mine{display:none}#panel{padding:0;background:none}
 /* one screen: the map fills and is centred in the space between the scores and the dock */
@@ -191,7 +190,6 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .own{padding:12px;grid-template-columns:repeat(3,1fr);gap:12px 4px}
 .own li{gap:6px}.own svg{width:32px;height:32px}
 #board{grid-area:2/2;margin:0;max-height:calc(100dvh - 118px);align-self:start}
-#over{position:fixed}
 #panel{grid-area:2/3;padding:16px;gap:16px}
 #dock{border:0;box-shadow:none;grid-template-rows:auto auto auto;gap:14px}
 #node-info{text-align:left;padding:0;min-height:44px;font-size:14px}
@@ -290,6 +288,21 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   border-radius:6px;box-shadow:inset 0 0 0 1px #77b9c9;
   text-shadow:0 1px 3px #000;
 }
+#over{
+  position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(356px,90vw);max-height:92dvh;overflow:auto;text-align:center;
+  padding:34px 18px 36px;border:3px solid var(--lead);border-radius:12px;
+  background:var(--frieze),url("assets/tracery.svg") repeat-x center bottom / 80px 16px,
+    radial-gradient(ellipse at 50% 15%,var(--glow),transparent 66%),#101c30;
+  box-shadow:var(--frame),0 0 0 100vmax #03061499;color:#fff4d6;
+}
+#over[data-outcome=win]{--glow:#22598d;--pane:#318acf;--light:#89e1ff}
+#over[data-outcome=loss]{--glow:#732239;--pane:#b82e41;--light:#ff8670}
+#over[data-outcome=draw]{--glow:#315460;--pane:#437880;--light:#97d8cf}
+#result svg{display:block;width:clamp(72px,15dvh,112px);margin:0 auto 8px}
+#result h2{font:700 clamp(30px,7vw,38px)/1.1 Georgia,serif;color:#ffdb82;text-shadow:0 3px var(--lead)}
+#result p{margin:8px 0 18px;color:#e3efff;font-size:16px}
+#play-again{padding:10px 24px;font-size:17px}
 #go,#play-again,#levels button:hover{
   background:var(--glass),linear-gradient(#ffe69a,#f3ae36);color:#231403;
   border:2px solid var(--lead);border-radius:6px;text-shadow:none;
@@ -680,10 +693,9 @@ const spanish={
   "Training": "Entrenando",
   "Train soldier": "Entrenar soldado",
   "Fighting…": "Combate…",
-  "Both castles fell": "Cayeron ambos castillos",
-  "You win": "Has ganado",
-  "Red wins": "Gana el rojo",
-  "A draw after": "Empate tras",
+  "Victory": "Victoria",
+  "Defeat": "Derrota",
+  "Draw": "Empate",
   "It took": "La partida duró",
   "Nothing yet. Both sides start with a soldier and a builder.": "Aún no hay eventos. Cada bando empieza con un soldado y un constructor.",
   "you lost": "perdiste",
@@ -1023,6 +1035,20 @@ function orderList(){
     +Object.entries(m).map(([k,ids])=>{const[t,n,to,b]=k.split(','),c=ids.length,w=(c>1?c+' '+t+'s':t[0].toUpperCase()+t.slice(1))+(b?` builds a ${label(b)} at ${NODES[n].name}`:` to ${NODES[to].name}`);return`<li class="${t}">${icon(t)}<span>${w}</span><button data-x="${ids}" aria-label="Cancel: ${w}">Cancel</button></li>`}).join('');
 }
 const pool=()=>sel==null?[]:mineAt(sel).filter(u=>u.t==selT).sort((a,b)=>!!plan.ord[a.id]-!!plan.ord[b.id]);
+function showResult(){
+  const outcome=S.over==='draw'?'draw':S.over===ME?'win':'loss';
+  const [title,emblem]={
+    win:['Victory','<path fill="#ffbf31" d="M28 66L21 36 39 48 50 26 61 48 79 36 72 66Z"/><path fill="#fff099" d="M28 66L50 26V66Z"/><path fill="#ffd45c" d="M28 61H72V70H28Z"/>'],
+    loss:['Defeat','<path fill="#dbe8f6" d="M26 35L51 25 43 46 54 51 35 69Q25 57 26 35Z"/><path fill="#96a9c5" d="M75 36L59 29 53 43 64 49 43 75 50 80Q77 63 75 36Z"/>'],
+    draw:['Draw','<path fill="#ffda77" d="M25 35H75V46H25ZM25 55H75V66H25Z"/>']
+  }[outcome];
+  $('over').dataset.outcome=outcome;
+  $('result').innerHTML=`<svg aria-hidden="true" viewBox="0 0 100 100" stroke="#080912" stroke-width="3" stroke-linejoin="round">
+    <path fill="var(--pane)" d="M50 2L84 16 98 50 84 84 50 98 16 84 2 50 16 16Z"/>
+    <path fill="var(--light)" d="M50 2L84 16 50 50ZM98 50L84 84 50 50ZM50 98L16 84 50 50ZM2 50L16 16 50 50Z"/>
+    <circle cx="50" cy="50" r="36" fill="#efb74b"/><circle cx="50" cy="50" r="30" fill="#152339"/>
+    ${emblem}</svg><h2>${title}</h2><p>It took ${S.turn-1} turns.</p>`;
+}
 function panel(){
   const btn=(a,k,t,sub,on,dis,p=ME)=>`<button data-a="${a}" id="a-${a}" aria-pressed="${!!on}" ${dis?'disabled':''}>${icon(k,p)}<span><span class="l">${t}</span><small>${sub}</small></span></button>`;
   const off=busy||S.over!=null,x=plan.nx,back=planCost({nx:x,ord:{},tr:[]}),c=x.k=='soldier'?x.c:0,f=document.activeElement?.id;
@@ -1074,7 +1100,7 @@ function panel(){
   if(f&&/^a-/.test(f))$(f)?.focus({preventScroll:true});
   $('go').disabled=off;$('new').disabled=busy;$('go').textContent=busy?'Fighting…':'End turn';
   $('over').hidden=S.over==null;
-  if(S.over!=null)$('result').innerHTML=`<h2>${S.over=='draw'?'Both castles fell':S.over==ME?'You win':'Red wins'}</h2><p>${S.over=='draw'?'A draw after':'It took'} ${S.turn-1} turns.</p>`;
+  if(S.over!=null)showResult();
   $('log').innerHTML=log.map(l=>`<li><b>Turn ${l.t}.</b> ${l.m}</li>`).join('')||'<li>Nothing yet. Both sides start with a soldier and a builder.</li>';
 }
 
