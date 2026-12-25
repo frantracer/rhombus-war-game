@@ -770,6 +770,7 @@ function translate(text){
     .replace(/(Daño a tu castillo|Daño al castillo rojo|edificio enemigo|tu edificio) /g,'$1: ');
 }
 const language=$('language'),rules=$('dRules').querySelector('.txt');
+const UNIT_COLOR={soldier:'#3184ef',builder:'#F28C18'};
 function tutorial(lang){
   const tr=(en,es)=>lang==='es'?es:en;
   const art=name=>`<img src="assets/${name}.svg" alt="">`;
@@ -787,9 +788,15 @@ function tutorial(lang){
   +step(art('soldier-blue')+art('soldier-red'),tr('3. End turn','3. Pulsa Fin de turno'),
     tr('Both sides move together. Soldiers fight when they meet or cross paths. Without defenses, each soldier takes down one opponent.',
        'Ambos bandos se mueven a la vez. Los soldados luchan al encontrarse o cruzarse. Sin defensas, cada soldado elimina a un rival.'))
+  +step(`<svg width="48" height="46" viewBox="-21 9 42 39">${strengthBadge(3,'soldier')}</svg>`,tr('How shields work','Cómo funcionan los escudos'),
+    tr('Each unit has 1 shield, 2 in friendly barracks or 3 in a friendly fortress. Shields reset every turn. It takes 3 soldiers to kill one soldier in a fortress.',
+       'Cada unidad tiene 1 escudo, 2 en un cuartel propio o 3 en una fortaleza propia. Se recuperan cada turno. Necesitas 3 soldados para matar a uno en una fortaleza.'))
+  +step(art('soldier-blue')+art('builder-red'),tr('Protect your builders','Protege a tus constructores'),
+    tr('With no soldiers left to defend a node, one enemy soldier kills all your builders and destroys the building. Even a fortress falls. Castles lose health instead.',
+       'Si no quedan soldados para defender un nodo, un solo soldado enemigo mata a todos tus constructores y destruye el edificio, incluso si es una fortaleza. Los castillos pierden vida.'))
   +step(art('builder-blue'),tr('Build with a builder','Construye con un constructor'),
-    tr('Select a builder on a node without a building and choose a building. Guard your builders with soldiers.',
-       'Selecciona un constructor en un nodo sin edificios y elige qué construir. Protege a tus constructores con soldados.'))
+    tr('Select a builder on a node without a building and choose a building.',
+       'Selecciona un constructor en un nodo sin edificios y elige qué construir.'))
   +`<div class="buildings">
     ${building('farm',tr('Farm','Granja'),tr('+1 food per turn. +2 on wheat.','+1 de comida por turno. +2 en trigo.'))}
     ${building('mine',tr('Mine','Mina'),tr('+1 stone per turn. +2 on rock.','+1 de piedra por turno. +2 en roca.'))}
@@ -910,7 +917,6 @@ const token=(p,t,c,cls='')=>`<g class="${cls}">${g(0,0,.9,ART[t](p))}</g>`+badge
 const spot=(p,t,n,both)=>{const[x,y]=at(n);return[x+(t=='soldier'?-21:23),y+(HOME.includes(n)?26:14)+(both&&p?-36:0)]};
 // Keep headcount separate from total life while defending this node.
 const garrisonLife=(n,p,count)=>lifeAt(S,p,n)*count;
-const UNIT_COLOR={soldier:'#3184ef',builder:'#F28C18'};
 function strengthBadge(total,t){
   const color=UNIT_COLOR[t];
   const [light,shade]=t==='builder'?['#ffdc85','#b56100']:['#a1eaff','#153a96'];
