@@ -54,7 +54,7 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 <section id="left">
 <div class="score"><div class="side" id="s0"></div><div class="side r" id="s1"></div>
 </div>
-<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
+<nav id="side" aria-label="Map controls"><button id="new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div><div class="map-tools"><select id="language" aria-label="Language" title="Language"><option value="en">English</option><option value="es">Español</option></select><button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></nav>
 <div id="over" hidden aria-live="polite"><div id="result"></div><button id="play-again">New game</button></div>
 <svg id="board" viewBox="0 0 924 924" role="group" aria-label="Game map"></svg>
 </section>
@@ -239,6 +239,14 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   #dock .recruit small{grid-area:2/1}
   #dock .recruit .l{position:absolute;clip-path:inset(50%)}
   #dock .recruit .flag{position:absolute;right:0;top:0;min-height:28px;width:30px}
+}
+#language{font:600 13px system-ui;color:white;background:var(--card);border:1px solid #ffffff36;border-radius:8px;padding:4px;cursor:pointer}
+@media(min-width:1000px){html:lang(es) .score:before{content:'Ejércitos'}}
+@media(max-width:480px){
+ #side{grid-template-columns:auto 1fr auto}
+ #turn{justify-content:center}
+ #language{font-size:12px;padding:0;width:68px}
+ #side #go{font-size:13px;padding:0 5px}
 }
 </style>
 <section id="panel" aria-label="Orders">
@@ -497,6 +505,197 @@ function think(S,p,level){
 <script>
 {
 const $=i=>document.getElementById(i),board=$('board'),ME=0,AI=1,COL=['var(--blue)','var(--red)'],WHO=['You','Red'];
+// Keep saved events in their original language so old games can switch too.
+const spanish={
+  "Map controls": "Controles del mapa",
+  "New game": "Nueva partida",
+  "End turn": "Fin de turno",
+  "History": "Historial",
+  "Game map": "Mapa de juego",
+  "Orders": "Órdenes",
+  "Command post": "Puesto de mando",
+  "Units on this node": "Unidades en este nodo",
+  "No units": "Sin unidades",
+  "Nexus order": "Orden del nexo",
+  "Build here": "Construir aquí",
+  "No commands": "Sin acciones",
+  "Your orders": "Tus órdenes",
+  "How to play": "Cómo jugar",
+  "Close": "Cerrar",
+  "Cancel": "Cancelar",
+  "Easy": "Fácil",
+  "Hard": "Difícil",
+  "Makes mistakes and plans little": "Comete errores y planifica poco",
+  "Compares a few strategies each turn": "Compara varias estrategias por turno",
+  "Also tests changes to its best plan": "También prueba variantes de su mejor plan",
+  "Choose the difficulty": "Elige la dificultad",
+  "Your current game will be lost": "Perderás la partida actual",
+  "Cancel movement order": "Cancelar movimiento",
+  "Cancel training here": "Cancelar entrenamiento aquí",
+  "Train a soldier here": "Entrenar un soldado aquí",
+  "Training unavailable": "Entrenamiento no disponible",
+  "Clear soldier meeting point": "Quitar punto de reunión de soldados",
+  "Clear builder meeting point": "Quitar punto de reunión de constructores",
+  "Blue nexus": "Nexo azul",
+  "Red nexus": "Nexo rojo",
+  "Mid lane": "Carril central",
+  "Oak road": "Camino del roble",
+  "Willow road": "Camino del sauce",
+  "Oak wood": "Bosque del roble",
+  "Willow wood": "Bosque del sauce",
+  "move here in": "llegar en",
+  "strength": "defensa",
+  "wheat field": "trigal",
+  "rock": "roca",
+  "to spend now": "disponibles",
+  "next turn": "el próximo turno",
+  "now": "ahora",
+  "a turn": "por turno",
+  "income": "producción",
+  "Nexus health": "Vida del nexo",
+  "of": "de",
+  "Soldiers": "Soldados",
+  "Builders": "Constructores",
+  "Farms": "Granjas",
+  "Mines": "Minas",
+  "Fortresses": "Fortalezas",
+  "Barracks": "Cuartel",
+  "Turn": "Turno",
+  "turn": "turno",
+  "turns": "turnos",
+  "Nexus": "Nexo",
+  "harvest food": "recoger comida",
+  "harvest stone": "recoger piedra",
+  "train a builder": "entrenar un constructor",
+  "train a soldier": "entrenar un soldado",
+  "train": "entrenar",
+  "Cancel nexus order": "Cancelar orden del nexo",
+  "Cancel training at": "Cancelar entrenamiento en",
+  "builds a farm": "construye una granja",
+  "builds a mine": "construye una mina",
+  "builds a fortress": "construye una fortaleza",
+  "builds a barracks": "construye un cuartel",
+  "to": "a",
+  "at": "en",
+  "Select a location on the map": "Selecciona un lugar del mapa",
+  "Your Nexus · Harvest resources or train units.": "Tu nexo · Recoge recursos o entrena unidades.",
+  "Red Nexus. Undefended soldiers here damage it each turn.": "Nexo rojo. Tus soldados aquí lo dañan cada turno.",
+  "Fortress. Each friendly unit has 3 shields.": "Fortaleza. Cada unidad aliada tiene 3 escudos.",
+  "Barracks. Defenders gain 1 shield each. Trains one soldier per turn.": "Cuartel. Da 1 escudo extra y entrena un soldado por turno.",
+  "Produces": "Produce",
+  "per turn": "por turno",
+  "Wheat field. Farms produce 2 food per turn here.": "Trigal. Las granjas producen 2 de comida por turno.",
+  "Rock. Mines produce 2 stone per turn here.": "Roca. Las minas producen 2 de piedra por turno.",
+  "Plain ground. Build a fortress or barracks here.": "Llanura. Construye una fortaleza o un cuartel.",
+  "Choose a meeting point for": "Elige un punto de reunión para",
+  "Tap this building to clear it.": "Pulsa este edificio para quitarlo.",
+  "Meeting point for": "Punto de reunión para",
+  "unset": "sin definir",
+  "Send one fewer": "Enviar uno menos",
+  "Send one more": "Enviar uno más",
+  "Red Soldier": "Soldado rojo",
+  "Red Builder": "Constructor rojo",
+  "Soldier": "Soldado",
+  "Builder": "Constructor",
+  "Food": "Comida",
+  "Stone": "Piedra",
+  "Farm": "Granja",
+  "Mine": "Mina",
+  "Fortress": "Fortaleza",
+  "Training": "Entrenando",
+  "Train soldier": "Entrenar soldado",
+  "Fighting…": "Combate…",
+  "Both nexuses fell": "Cayeron ambos nexos",
+  "You win": "Has ganado",
+  "Red wins": "Gana el rojo",
+  "A draw after": "Empate tras",
+  "It took": "La partida duró",
+  "Nothing yet. Both sides start with a soldier and a builder.": "Aún no hay eventos. Cada bando empieza con un soldado y un constructor.",
+  "you lost": "perdiste",
+  "red lost": "el rojo perdió",
+  "nobody died": "sin bajas",
+  "Red hit your nexus for": "Daño a tu nexo",
+  "You hit the red nexus for": "Daño al nexo rojo",
+  "Clash between": "Choque entre",
+  "and": "y",
+  "Fight at": "Combate en",
+  "You destroyed red's": "Destruiste este edificio enemigo",
+  "Red destroyed your": "El rojo destruyó tu edificio",
+  "You built a": "Construiste",
+  "Red built a": "El rojo construyó",
+  "You trained a": "Entrenaste un",
+  "Red trained a": "El rojo entrenó un",
+  "Red's barracks trained": "Los cuarteles rojos entrenaron",
+  "Your barracks trained": "Tus cuarteles entrenaron",
+  "You harvested": "Recogiste",
+  "Red harvested": "El rojo recogió",
+  "You": "Tú",
+  "Red": "Rojo",
+  "red": "rojo",
+  "your": "propio",
+  "soldiers": "soldados",
+  "builders": "constructores",
+  "soldier": "soldado",
+  "builder": "constructor",
+  "farm": "granja",
+  "mine": "mina",
+  "fortress": "fortaleza",
+  "barracks": "cuartel",
+  "food": "comida",
+  "stone": "piedra",
+  "Language": "Idioma"
+};
+const phrases=new RegExp("(?<![a-zA-Z])(?:"+Object.keys(spanish)
+  .sort((a,b)=>b.length-a.length).map(key=>key.replaceAll('.', '\\.')).join('|')+")(?![a-zA-Z])","g");
+function translate(text){
+  return text.replace(phrases,key=>spanish[key])
+    .replace(/(\d+) (comida|piedra)/g,'$1 de $2')
+    .replace(/\b1 turnos\b/g,'1 turno')
+    .replace(/(Daño a tu nexo|Daño al nexo rojo|edificio enemigo|tu edificio) /g,'$1: ');
+}
+const language=$('language'),rules=$('dRules').querySelector('.txt');
+const ruleText={en:rules.innerHTML,es:`
+<p><b>Objetivo.</b> Reduce la vida del nexo rojo de 5 a 0. Cada soldado que permanezca allí tras el combate le quita 1 punto por turno.</p>
+<p><b>Cada turno.</b> Ordena al nexo recoger recursos o entrenar una unidad. Puedes mover cada unidad un nodo. Al terminar el turno, ambos bandos actúan a la vez. La IA decide sin ver tus órdenes.</p>
+<p><b>Combate.</b> Los soldados empiezan con 1 escudo. Al enfrentarse en un nodo o cruzarse en un camino, caen uno por uno. Los soldados eliminan a los constructores indefensos.</p>
+<p><b>Constructores.</b> Si terminan el turno en el mismo nodo, los constructores de bandos opuestos se eliminan por parejas. Un constructor resiste a un atacante en un cuartel aliado y a dos en una fortaleza aliada.</p>
+<p><b>Escudos dorados.</b> El mapa solo muestra escudos para grupos en fortalezas o cuarteles propios. El panel de unidades siempre muestra la defensa. El círculo blanco indica cuántas unidades hay. Dos soldados en una fortaleza suman 6 escudos.</p>
+<p><b>Fortaleza.</b> Los soldados y constructores del propietario reciben 2 escudos extra dentro. Hacen falta 3 atacantes para eliminar a uno. Los escudos se recuperan cada turno.</p>
+<p><b>Cuartel.</b> Cuesta 4 de piedra, menos que una fortaleza. Entrena un soldado por turno además del que puede entrenar el nexo. Todas las unidades aliadas dentro reciben 1 escudo extra, incluidos los constructores.</p>
+<p><b>Construcción.</b> Los edificios se terminan antes del combate y protegen de inmediato. Cuando los soldados enemigos toman un nodo, destruyen cualquier edificio que haya en él.</p>
+<p><b>Granjas y minas.</b> Una granja produce 1 de comida por turno, o 2 en un trigal. Una mina produce 1 de piedra, o 2 en una roca. Los trigales y las rocas cambian de sitio en cada partida y se distribuyen de forma simétrica.</p>
+<p><b>Marcador.</b> La cifra grande indica cuánto puedes gastar este turno. La cifra tras la flecha indica cuánto tendrás el próximo turno con tus órdenes actuales si nada se destruye. Las órdenes de la IA son secretas. Su panel solo muestra la producción de sus granjas y minas, por ejemplo +4.</p>
+<p><b>Puntos de reunión.</b> Pulsa la bandera junto a una unidad que puedas entrenar y elige un nodo. Pulsa el propio edificio para quitar la bandera. Los reclutas se pondrán en marcha al turno siguiente. Selecciona el edificio para ver sus banderas. Pulsa una bandera del mapa para borrar ese punto. El azul indica soldados y el naranja, constructores.</p>
+<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las naranjas a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El nexo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
+
+`};
+// Bind static labels once. Dynamic labels are regenerated by draw().
+const labels=[];
+function visitLabels(root,visit){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+    const node=walker.currentNode;
+    if(/[a-z]/i.test(node.data)&&!node.parentElement.closest('style,script,select,.txt'))visit(node,'data');
+  }
+  for(const el of root.querySelectorAll('[title],[aria-label]')){
+    for(const key of ['title','aria-label'])if(el.hasAttribute(key))visit(el.getAttributeNode(key),'value');
+  }
+}
+visitLabels(document.body,(node,key)=>labels.push([node,key,node[key]]));
+function setLanguage(lang){
+  document.documentElement.lang=language.value=lang;
+  rules.innerHTML=ruleText[lang];
+  for(const [node,key,en] of labels)node[key]=lang==='es'?translate(en):en;
+}
+let initialLanguage='en';
+try{if(localStorage.getItem('rhombus-language')==='es')initialLanguage='es'}catch{}
+setLanguage(initialLanguage);
+language.onchange=()=>{
+  setLanguage(language.value);
+  try{localStorage.setItem('rhombus-language',language.value)}catch{}
+  draw();
+};
+
 const fresh=()=>({...emptyPlan(),nx:{k:'food',c:1}});
 let lastNexus=null;
 function nextPlan(){
@@ -626,7 +825,7 @@ function arrows(preview=null){
     const start=clearance(f,dy),end=clearance(t,-dy);
     const s=q((start+6)/l),e=q(1-(end+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
     const M=q((start+Math.max(3,(l-start-end)/2-10))/l);
-    h+=`<g data-from="${f}"><g data-x="${ids}"><title>Cancel movement order</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+    h+=`<g data-from="${f}"><g data-x="${ids}"><title>${language.value==='es'?'Cancelar movimiento':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
       +`</g>`;
     h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
     h+='</g>';
@@ -687,6 +886,10 @@ function draw(){
   board.innerHTML=o+mapFlags();focusOrders(null);
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
+  if(language.value==='es'){
+    for(const id of ['s0','s1','tn','go','board','node-info','node-units','nx','bld','orders','result','log'])
+      visitLabels($(id),(node,key)=>node[key]=translate(node[key]));
+  }
 }
 // a resource amount: number plus icon, with the word for screen readers
 const chip=(k,n)=>`<span class="c">${n}${icon(k)}<span class="sr"> ${k}</span></span>`;
@@ -847,7 +1050,7 @@ document.addEventListener('click',e=>{
     const q=d.getBoundingClientRect(),out=e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom;
     if(e.target!=d||out)d.close()}
 });
-$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';$('dNew').showModal()};
+$('play-again').onclick=$('new').onclick=()=>{if(busy)return;$('lose').textContent=S.over==null&&S.turn>1?'Choose the difficulty. Your current game will be lost.':'Choose the difficulty.';if(language.value==='es')$('lose').textContent=translate($('lose').textContent);$('dNew').showModal()};
 $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
   pinnedOrders=null;level=+b.dataset.l;S=newGame();lastNexus=null;plan=fresh();log=[];sel=HOME[ME];stop();$('dNew').close();draw();save()};
 
