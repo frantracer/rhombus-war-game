@@ -236,17 +236,21 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .side header b,.hp,.own li{font-size:12px}
 #node-info{padding:0}
 }
-.recruit{display:flex;gap:3px}
-#dock .recruit>button:first-child{flex:1}
-#dock .recruit .flag{color:var(--gold);width:32px;display:grid;place-items:center;grid-template-columns:1fr}
-#dock .flag>svg{width:20px;height:23px}
+.recruit{position:relative;display:grid}
+#dock .recruit .flag{position:absolute;right:0;top:0;height:100%;width:30px;color:var(--gold);display:grid;place-items:center;grid-template-columns:1fr}
+#dock .acts .flag>svg{width:20px;height:23px}
+#dock .recruit>button:first-child{padding-right:32px}
 @media(max-width:999px){
-  #dock .recruit{position:relative;display:grid}
-  #dock .recruit>button:first-child{grid-template-columns:1fr;padding:0}
-  #dock .recruit>button:first-child>svg{justify-self:center;margin-right:28px}
+  #dock .recruit>button:first-child{grid-template-columns:1fr;padding:0 30px 0 0}
+  #dock .recruit>button:first-child>svg{justify-self:center}
   #dock .recruit small{grid-area:2/1}
   #dock .recruit .l{position:absolute;clip-path:inset(50%)}
-  #dock .recruit .flag{position:absolute;right:0;top:0;min-height:28px;width:30px}
+}
+@media(max-width:365px){
+  #dock .recruit .flag{width:24px}
+  #dock .recruit>button:first-child{padding-right:24px}
+  #dock .recruit small{font-size:11px}
+  #dock .recruit .c svg{width:10px}
 }
 .language-picker{position:relative;display:grid;place-items:center;width:44px;background:#ffffff07;border:1px solid #ffffff1a;border-radius:8px;font-size:22px}
 #language{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:16px system-ui}
@@ -1004,8 +1008,16 @@ const nexusBubble=()=>{const[x,y]=commandSpot(HOME[ME]),k=plan.nx.k,c=plan.nx.c;
 const targets=()=>picked.size&&sel!=null?NODES.map((_,n)=>n).filter(n=>n!==sel):[];
 const mineAt=n=>S.u.filter(u=>u.p==ME&&u.n==n);
 let rallyType=null;
-const flagIcon=filled=>`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M5 22V3"/><path d="M5 4Q9 1 13 4T21 4V15Q17 18 13 15T5 15Z" fill="${filled?'currentColor':'none'}"/></svg>`;
+const flagIcon=filled=>`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#101627" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M4 22V3" stroke-width="3.6"/>
+  <path d="M4 22V3" stroke="#ffce72" stroke-width="1.7"/>
+  <circle cx="4" cy="2.6" r="1.9" fill="#fff0b0"/>
+  <path d="M5 4Q9 1 13 4T22 4V16Q17 19 13 16T5 16Z" fill="currentColor" stroke-width="1.6"/>
+  <path d="M5 4Q9 1 13 4L9 9Z" fill="white" fill-opacity=".52"/>
+  <path d="M13 16Q17 19 22 16L17 11Z" fill="#13214a" fill-opacity=".42"/>
+  <path d="M5 4 9 9 5 16M22 4 17 11 22 16" fill="none" stroke-width="1.15"/>
+  <path d="M13 4 17 11 13 16 9 9Z" fill="${filled?'#ffe391':'#425978'}" stroke-width="1.15"/>
+</svg>`;
 function mapFlags(){
   if(busy||sel==null)return '';
   const points=rallyPoints(S,sel);
