@@ -454,6 +454,8 @@ function rallyPoints(state,n){
   const b=state.b[n];
   return b?.p===0&&b.t==='bar'?b.rally:null;
 }
+const validNode=n=>Number.isInteger(n)&&n>=0&&n<NODES.length;
+const canBuildAt=(s,n)=>validNode(n)&&!HOME.includes(n)&&!s.b[n];
 function resolve(S0,plans){
   const S=copy(S0),ev={moves:[],cross:[],fights:[],built:[],lostB:[],hits:[0,0],trained:[null,null],harvest:[null,null],extra:[0,0]};
   const kill=(us,k)=>{for(const u of us.slice(0,k))u.dead=true};
@@ -477,7 +479,7 @@ function resolve(S0,plans){
     const as=A.filter(u=>u.t=='soldier'),bs=B.filter(u=>u.t=='soldier'),k=Math.min(as.length,bs.length);
     kill(as,k);kill(bs,k);
     const ab=as.length>k?B.filter(u=>u.t=='builder'):[],bb=bs.length>k?A.filter(u=>u.t=='builder'):[];
-    kill(ab,99);kill(bb,99);
+    kill(ab,ab.length);kill(bb,bb.length);
     if(k+ab.length+bb.length)ev.cross.push({a:x,b:y,loss:[k+bb.length,k+ab.length]});
   }
   const g={};for(const u of S.u){const key=[u.p,u.t,u.from,u.to].join();(g[key]??={p:u.p,t:u.t,from:u.from,to:u.to,n:0,alive:0}).n++;if(!u.dead)g[key].alive++}
@@ -486,7 +488,7 @@ function resolve(S0,plans){
   // building finishes after moving and before the fights, so a new fortress or barracks already protects
   const jobs=[];for(const p of[0,1])for(const[i,o]of Object.entries(plans[p].ord))if(o.build)jobs.push({p,t:o.build,n:S0.u.find(u=>u.id==i)?.n});
   for(const j of jobs){
-    if(!S0.b[j.n]&&!HOME.includes(j.n)&&!sold(S0,1-j.p,j.n).length&&!jobs.some(k=>k!=j&&k.n==j.n))ev.built.push(j);
+    if(canBuildAt(S0,j.n)&&!sold(S0,1-j.p,j.n).length&&!jobs.some(k=>k!=j&&k.n==j.n))ev.built.push(j);
     else{S.f[j.p]+=COST[j.t].f;S.s[j.p]+=COST[j.t].s} // blocked: refund
   }
   for(const j of ev.built)S.b[j.n]={t:j.t,p:j.p};
@@ -1159,7 +1161,7 @@ function panel(){
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
     +recruit('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',c,off||!c&&!afford('soldier',back))+recruit('builder','builder','Builder',x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
   let h='';
-  if(picked.size&&selT=='builder'&&!b&&n!=HOME[ME]){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
+  if(picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
   if(b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
@@ -1546,9 +1548,55 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 // ---------- Saving in this browser ----------
 const KEY='rhombus-war-1',state=()=>({S,log,level,lastNexus,plan});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
+// Validate the board before changing global state or the shared resource layout.
+function validBoard(s){
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  const list=(a,length,test)=>Array.isArray(a)&&a.length===length&&a.every(test);
+  const player=p=>p===0||p===1;
+  const rally=r=>r==null||(typeof r==='object'&&!Array.isArray(r)&&
+    Object.entries(r).every(([k,n])=>['soldier','builder'].includes(k)&&validNode(n)));
+  if(!s||!count(s.turn)||!s.turn||!count(s.next)||!s.next||
+    !list(s.hp,2,x=>count(x)&&x<=MAXHP)||!list(s.f,2,count)||!list(s.s,2,count)||
+    !rally(s.nexusRally)||!Array.isArray(s.u))return false;
+  const outcome=s.hp[0]?(s.hp[1]?null:0):(s.hp[1]?1:'draw');
+  if((s.over??null)!==outcome)return false;
+  if(s.sites!=null&&!list(s.sites,NODES.length,t=>[null,'farm','mine'].includes(t)))return false;
+  if(!list(s.b,NODES.length,(b,n)=>b===null||(b&&!HOME.includes(n)&&player(b.p)&&
+    ['farm','mine','fort','bar'].includes(b.t)&&rally(b.rally))))return false;
+  return s.u.every(u=>u&&count(u.id)&&u.id<s.next&&player(u.p)&&validNode(u.n)&&
+    ['builder','soldier'].includes(u.t)&&!u.dead&&(u.destination==null||validNode(u.destination)))&&
+    new Set(s.u.map(u=>u.id)).size===s.u.length;
+}
+const savedAction=x=>['food','stone','soldier','builder'].includes(x?.k)?{k:x.k,c:1}:null;
+function restorePlan(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))return nextPlan();
+  const next=fresh(),building=new Set();
+  next.nx=savedAction(p.nx)||next.nx;
+  for(const u of S.u){
+    if(u.p!==ME)continue;
+    const o=p.ord?.[u.id];
+    if(validNode(o?.to))next.ord[u.id]={to:o.to};
+    else if(u.t==='builder'&&canBuildAt(S,u.n)&&!building.has(u.n)&&
+      ['farm','mine','fort','bar'].includes(o?.build)){
+      next.ord[u.id]={build:o.build};
+      building.add(u.n);
+    }
+  }
+  if(Array.isArray(p.tr))next.tr=bars(S,ME).filter(n=>p.tr.includes(n));
+  const cost=planCost(next);
+  return cost.f<=S.f[ME]&&cost.s<=S.s[ME]?next:nextPlan();
+}
 function boot(d){
-  if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(d?.S?.u){S=useSites(d.S);log=(d.log||[]).map(entry=>({...entry,m:entry.m.replace(/\bnexus\b/g,'castle')}));level=d.level??1;lastNexus=d.lastNexus??null;plan=nextPlan();if(d.plan)plan={ord:d.plan.ord||{},tr:d.plan.tr||[],nx:d.plan.nx?{...d.plan.nx,c:Math.min(d.plan.nx.c||1,MAXTRAIN)}:fresh().nx}}
+  if(!validBoard(d?.S))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(validBoard(d?.S)){
+    S=useSites(d.S);
+    log=Array.isArray(d.log)?d.log.filter(e=>Number.isSafeInteger(e?.t)&&typeof e.m==='string'&&
+      !e.m.replace(/<span class="e [mf]?">|<\/span>|<\/?b>/g,'').includes('<'))
+      .slice(0,40).map(({t,m})=>({t,m:m.replace(/\bnexus\b/g,'castle')})):[];
+    level=[0,1,2].includes(d.level)?d.level:1;
+    lastNexus=savedAction(d.lastNexus);
+    plan=restorePlan(d.plan);
+  }
   draw();
   // Trim the outer margin on phones, keeping both castle health bars visible.
   const phone=matchMedia('(max-width:600px)');
