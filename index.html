@@ -83,6 +83,9 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 #units-empty:not([hidden]){display:grid;place-items:center}
 #units .ordered,.unit-card.ordered>button>svg{opacity:.65}
 .mobile-picked{display:none}
+#dock #commands-empty:not([hidden]){display:flex;align-items:center;justify-content:safe center;width:100%;height:48px;margin:0;padding:0;gap:6px;overflow-x:auto;scrollbar-width:none}
+#commands-empty button{flex:none;background:transparent;font-weight:700;white-space:nowrap}
+#commands-empty strong{color:var(--gold);text-decoration:underline;margin-left:6px}
 .unit-card{position:relative;display:flex}
 #dock .unit-card > button{border-radius:12px}
 #dock .unit-card:has(.unit-count) > button{padding-bottom:34px}
@@ -604,6 +607,7 @@ const spanish={
   "Your orders": "Tus órdenes",
   "How to play": "Cómo jugar",
   "Close": "Cerrar",
+  "Moving": "En marcha",
   "Cancel": "Cancelar",
   "Easy": "Fácil",
   "Hard": "Difícil",
@@ -1003,7 +1007,7 @@ function draw(){
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
   if(document.documentElement.lang==='es'){
-    for(const id of ['s0','s1','tn','go','board','node-info','node-units','nx','bld','orders','result','log'])
+    for(const id of ['s0','s1','tn','go','board','node-info','node-units','commands-empty','nx','bld','orders','result','log'])
       visitLabels($(id),(node,key)=>node[key]=translate(node[key]));
   }
 }
@@ -1101,7 +1105,20 @@ function panel(){
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
   if(b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
-  $('commands-empty').hidden=!$('nx').hidden||!!h;
+  const commands=$('commands-empty');
+  commands.hidden=!$('nx').hidden||!!h;
+  const routes=new Map();
+  if(!commands.hidden)for(const u of units){
+    const to=plan.ord[u.id]?.to;
+    if(u.p!==ME||to==null||(picked.size&&u.t!==selT))continue;
+    const key=u.t+','+to;
+    if(!routes.has(key))routes.set(key,{type:u.t,to,ids:[]});
+    routes.get(key).ids.push(u.id);
+  }
+  commands.innerHTML=Array.from(routes.values(),({type,to,ids})=>{
+    const detail=routes.size>1?` ${type==='soldier'?'Soldier':'Builder'} ×${ids.length} → ${NODES[to].name}`:'';
+    return `<button data-x="${ids.join(',')}" ${off?'disabled':''}>Moving${detail}<strong>Cancel</strong></button>`;
+  }).join('')||'No commands';
   $('orders').innerHTML=orderList();
   if(f&&/^a-/.test(f))$(f)?.focus({preventScroll:true});
   $('go').disabled=off;$('new').disabled=busy;$('go').textContent=busy?'Fighting…':'End turn';
@@ -1261,6 +1278,10 @@ $('node-units').onclick=e=>{
   if(!button||button.disabled||!idle()||sel==null)return;
   if(button.dataset.adjust)return resize(+button.dataset.adjust);
   grab(sel,button.dataset.a.split('-').pop());
+};
+$('commands-empty').onclick=e=>{
+  const button=e.target.closest('button');
+  if(button&&!button.disabled&&idle())cancel(button.dataset.x);
 };
 $('orders').onclick=e=>{const x=e.target.dataset.x;if(x&&idle())cancel(x)};
 const resize=d=>{playEffect(d>0?'more':'less');const c=picked.size+d,p=pool();picked=new Set(p.slice(0,Math.max(1,Math.min(p.length,c))).map(u=>u.id));draw()};
