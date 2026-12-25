@@ -904,7 +904,10 @@ function focusOrders(n){
   const routes=board.querySelectorAll('#arr [data-from]');
   const active=[...routes].some(r=>+r.dataset.from===n)?n:pinnedOrders;
   const dim=!picked.size&&[...routes].some(r=>+r.dataset.from===active);
-  for(const r of routes)r.style.opacity=dim&&+r.dataset.from!==active?'.15':'1';
+  for(const r of routes){
+    const connected=+r.dataset.from===active||+r.dataset.to===active;
+    r.style.opacity=dim&&!connected?'.15':'1';
+  }
 }
 function previewOrders(e){
   const d=e.target.closest('[data-n],[data-k],[data-from]')?.dataset;
@@ -919,7 +922,6 @@ function arrows(preview=null){
   const m={};let h='';
   for(const u of S.u)if(u.p===ME){
     const selected=picked.has(u.id);
-    if(picked.size&&!selected)continue;
     const to=selected&&preview!=null&&preview!==sel?preview:plan.ord[u.id]?.to;
     if(to==null)continue;
     let from=u.n;
@@ -931,7 +933,9 @@ function arrows(preview=null){
   }
   for(const[k,ids]of Object.entries(m)){
     const[f,t,ty]=k.split(','),color=UNIT_COLOR[ty];
-    const dash=picked.size&&+f!==sel?'stroke-dasharray="3 13"':'';
+    const previewStep=ids.some(id=>picked.has(id));
+    const opacity=picked.size&&!previewStep&&+t!==sel&&+f!==preview?'.45':'1';
+    const dash=previewStep&&+f!==sel&&ids.every(id=>picked.has(id))?'stroke-dasharray="3 13"':'';
     const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
     // Keep vertical and diagonal arrows on the same screen side as their units.
     const soldier=ty=='soldier',other=soldier?'builder':'soldier';
@@ -945,7 +949,7 @@ function arrows(preview=null){
     const start=clearance(f,dy),end=clearance(t,-dy);
     const s=q((start+6)/l),e=q(1-(end+12)/l),d=Math.atan2(dy,dx)*180/Math.PI;
     const M=q((start+Math.max(3,(l-start-end)/2-10))/l);
-    h+=`<g data-from="${f}"><g data-x="${ids}"><title>${document.documentElement.lang==='es'?'Cancelar movimiento':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
+    h+=`<g data-from="${f}" data-to="${t}" opacity="${opacity}"><g data-x="${ids}"><title>${document.documentElement.lang==='es'?'Cancelar movimiento':'Cancel movement order'}</title><path d="M${s}L${e}" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M${s}L${e}" stroke="${color}" stroke-width="8" stroke-linecap="round" ${dash}/><path d="M12 0L-6-10V10z" fill="${color}" stroke="#fff" stroke-width="3" transform="translate(${e}) rotate(${d})"/>`
       +`</g>`;
     h+=`${ids.length>1?`<g transform="translate(${M[0]} ${M[1]}) scale(.85)">${badge(0,0,ids.length,0)}</g>`:''}`;
     h+='</g>';
