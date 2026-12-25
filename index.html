@@ -333,6 +333,16 @@ dialog::backdrop{background:#030614bb}
 #sound:after{content:"";margin-left:auto;width:28px;height:16px;border-radius:12px;background:radial-gradient(circle at 8px,#fff 5px,transparent 6px),#102438}
 #sound[aria-pressed=true]:after{background:radial-gradient(circle at 20px,#17304a 5px,transparent 6px),var(--gold)}
 @media(max-width:420px){#menu{font-size:13px;padding:0 8px;gap:5px}}
+#dRules{width:min(480px,100%)}
+#dRules .txt{font-size:15px;line-height:1.4}
+#dRules section{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #ffffff24}
+#dRules .example{display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:24px}
+#dRules img{width:54px;height:56px;object-fit:contain}
+#dRules .example img:not(:only-child){width:34px}
+#dRules h3,#dRules h4{margin:0 0 4px;color:var(--gold);font-size:16px}
+#dRules p{margin:0;color:#e0e9f2}
+#dRules .buildings{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dRules .buildings div{text-align:center;background:#0d1929;border-radius:8px;padding:10px;font-size:14px}
 #sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .waves{display:none}
 @media(max-width:370px){
   #turn{gap:2px;padding:0;font-size:12px}
@@ -364,18 +374,7 @@ dialog::backdrop{background:#030614bb}
 <button data-open="dRules" aria-label="Tutorial" title="Tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tutorial</button>
 <button data-open="dLog" aria-label="History" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 3-6.200M7 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>History</button></nav>
 </dialog>
-<dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"><p><b>Goal.</b> Bring the red castle from 5 to 0. Each soldier standing in it after the fighting takes 1 per turn.</p>
-<p><b>Each turn.</b> Give the castle one order (harvest, or train a single unit) and move any units one node. Then end the turn: both sides act at the same moment, and the AI plans without seeing your orders.</p>
-<p><b>Fighting.</b> Soldiers start with 1 shield and trade one for one, on a node or when they cross on a path. Soldiers kill undefended builders.</p>
-<p><b>Builders.</b> One surviving soldier kills all enemy builders, even inside a fortress. Builder shields only protect against other builders.</p>
-<p><b>Shields.</b> Blue marks soldiers and pumpkin orange marks builders. The map shows shields only for groups in their own fortress or barracks. The unit panel always shows defensive strength. The white circle counts units. Two soldiers in a fortress have 6 shields together.</p>
-<p><b>Fortress.</b> Its owner's soldiers and builders get 2 extra shields inside, so it takes 3 attackers of the same type to kill one. Shields refresh every turn.</p>
-<p><b>Barracks.</b> Cheaper than a fortress at 4 stone. It trains one soldier a turn, on top of the castle. All its owner's units get 1 extra shield inside, builders too.</p>
-<p><b>Construction.</b> New buildings are finished before the fighting, so they protect at once. When enemy soldiers take a node, any building there is destroyed.</p>
-<p><b>Farms and mines.</b> A farm gives 1 food a turn, or 2 on a wheat field. A mine gives 1 stone, or 2 on a rock. Fields and rocks move every new game, always mirrored so both sides are equal.</p>
-<p><b>Reading the score.</b> The large number is what you can still spend this turn. After the arrow is what you will have next turn with your current orders, if nothing is destroyed. The AI's orders are secret, so its card shows only what its farms and mines earn, such as +4.</p>
-<p><b>Meeting points.</b> Tap the flag beside a recruit, then choose a node. Tap the recruiting building itself to clear the flag. New recruits start walking there the turn after training. Select the building to see its flags. Tap a map flag to clear that meeting point. Blue marks soldiers and pumpkin orange marks builders.</p>
-<p><b>Controls.</b> Tap a unit on the map or select it from the node menu, then tap any other node. Units follow a shortest path automatically, one node per turn. Select a moving unit to see its remaining route. Numbers show turns to arrival. Solid gold rings and solid arrows mark next turn. Dashed rings and arrows mark later turns. Blue arrows represent soldiers and pumpkin orange arrows represent builders. Tap the arrow or its count to cancel that group’s move. Reselect a builder on the node and tap the same command to cancel or another command to switch. Hover or tap a node to highlight outgoing moves. Tap again to unpin. The castle repeats its last order each turn. If you cannot afford it, the castle harvests food instead.</p></div></dialog>
+<dialog id="dRules" aria-labelledby="t1"><div class="top"><h2 id="t1">How to play</h2><button data-close>Close</button></div><div class="txt"></div></dialog>
 <dialog id="dLog" aria-labelledby="t2"><div class="top"><h2 id="t2">History</h2><button data-close>Close</button></div><ol id="log"></ol></dialog>
 <dialog id="dNew" class="mid" aria-labelledby="t3"><div class="top"><h2 id="t3">New game</h2><button data-close>Cancel</button></div><p id="lose"></p>
 <div id="levels"><button data-l="0"><b>Easy</b>Makes mistakes and plans little</button><button data-l="1"><b>Normal</b>Compares a few strategies each turn</button><button data-l="2"><b>Hard</b>Also tests changes to its best plan</button></div></dialog>
@@ -757,21 +756,33 @@ function translate(text){
     .replace(/(Daño a tu castillo|Daño al castillo rojo|edificio enemigo|tu edificio) /g,'$1: ');
 }
 const language=$('language'),rules=$('dRules').querySelector('.txt');
-const ruleText={en:rules.innerHTML,es:`
-<p><b>Objetivo.</b> Reduce la vida del castillo rojo de 5 a 0. Cada soldado que permanezca allí tras el combate le quita 1 punto por turno.</p>
-<p><b>Cada turno.</b> Ordena al castillo recoger recursos o entrenar una unidad. Puedes mover cada unidad un nodo. Al terminar el turno, ambos bandos actúan a la vez. La IA decide sin ver tus órdenes.</p>
-<p><b>Combate.</b> Los soldados empiezan con 1 escudo. Al enfrentarse en un nodo o cruzarse en un camino, caen uno por uno. Los soldados eliminan a los constructores indefensos.</p>
-<p><b>Constructores.</b> Un solo soldado superviviente elimina a todos los constructores enemigos, incluso dentro de una fortaleza. Los escudos de los constructores solo protegen contra otros constructores.</p>
-<p><b>Escudos.</b> El azul identifica a los soldados y el naranja calabaza a los constructores. El mapa solo muestra escudos para grupos en fortalezas o cuarteles propios. El panel de unidades siempre muestra la defensa. El círculo blanco indica cuántas unidades hay. Dos soldados en una fortaleza suman 6 escudos.</p>
-<p><b>Fortaleza.</b> Los soldados y constructores del propietario reciben 2 escudos extra dentro. Hacen falta 3 atacantes del mismo tipo para eliminar a uno. Los escudos se recuperan cada turno.</p>
-<p><b>Cuartel.</b> Cuesta 4 de piedra, menos que una fortaleza. Entrena un soldado por turno además del que puede entrenar el castillo. Todas las unidades aliadas dentro reciben 1 escudo extra, incluidos los constructores.</p>
-<p><b>Construcción.</b> Los edificios se terminan antes del combate y protegen de inmediato. Cuando los soldados enemigos toman un nodo, destruyen cualquier edificio que haya en él.</p>
-<p><b>Granjas y minas.</b> Una granja produce 1 de comida por turno, o 2 en un trigal. Una mina produce 1 de piedra, o 2 en una roca. Los trigales y las rocas cambian de sitio en cada partida y se distribuyen de forma simétrica.</p>
-<p><b>Marcador.</b> La cifra grande indica cuánto puedes gastar este turno. La cifra tras la flecha indica cuánto tendrás el próximo turno con tus órdenes actuales si nada se destruye. Las órdenes de la IA son secretas. Su panel solo muestra la producción de sus granjas y minas, por ejemplo +4.</p>
-<p><b>Puntos de reunión.</b> Pulsa la bandera junto a una unidad que puedas entrenar y elige un nodo. Pulsa el propio edificio para quitar la bandera. Los reclutas se pondrán en marcha al turno siguiente. Selecciona el edificio para ver sus banderas. Pulsa una bandera del mapa para borrar ese punto. El azul indica soldados y el naranja calabaza, constructores.</p>
-<p><b>Controles.</b> Selecciona una unidad en el mapa o en el menú del nodo y pulsa otro nodo. Las unidades siguen una ruta mínima a un nodo por turno. Selecciona una unidad en marcha para ver el recorrido pendiente. Los números indican los turnos que faltan. Los anillos dorados y las flechas de trazo continuo indican el próximo turno. Los trazos discontinuos indican los siguientes. Las flechas azules corresponden a soldados y las de color naranja calabaza a constructores. Pulsa una flecha o su número para cancelar el movimiento del grupo. Vuelve a seleccionar un constructor y pulsa la misma orden para cancelarla u otra para cambiarla. Pasa el cursor por un nodo o púlsalo para destacar las salidas. Pulsa de nuevo para dejar de destacarlas. El castillo repite su última orden cada turno. Si faltan recursos, recoge comida.</p>
-
-`};
+function tutorial(lang){
+  const tr=(en,es)=>lang==='es'?es:en;
+  const art=name=>`<img src="assets/${name}.svg" alt="">`;
+  const step=(images,title,body)=>`<section><div class="example" aria-hidden="true">${images}</div><div><h3>${title}</h3><p>${body}</p></div></section>`;
+  const building=(name,title,body)=>`<div>${art(name+'-blue')}<h4>${title}</h4><p>${body}</p></div>`;
+  return step(art('nexus-red'),tr('Take the red castle','Conquista el castillo rojo'),
+    tr('You’re blue. Each soldier you keep in the red castle after combat deals 1 damage per turn. Deal 5 to win.',
+       'Juegas con el azul. Cada soldado que quede en el castillo rojo tras el combate le quita 1 punto por turno. Quita los 5 para ganar.'))
+  +step(art('nexus-blue'),tr('1. Choose a castle order','1. Da una orden al castillo'),
+    tr('Collect 3 food or 3 stone, or train a soldier or builder. The castle repeats your order while you can afford it.',
+       'Recoge 3 de comida o 3 de piedra, o entrena a un soldado o constructor. El castillo repite la orden mientras tengas recursos.'))
+  +step(art('soldier-blue')+'<span>→</span>',tr('2. Move your units','2. Mueve tus unidades'),
+    tr('Tap a unit, then its destination. It moves one node per turn until it arrives. Tap its arrow to cancel.',
+       'Pulsa una unidad y luego su destino. Avanza un nodo por turno hasta llegar. Pulsa su flecha para cancelar.'))
+  +step(art('soldier-blue')+art('soldier-red'),tr('3. End turn','3. Pulsa Fin de turno'),
+    tr('Both sides move together. Soldiers fight when they meet or cross paths. Without defenses, each soldier takes down one opponent.',
+       'Ambos bandos se mueven a la vez. Los soldados luchan al encontrarse o cruzarse. Sin defensas, cada soldado elimina a un rival.'))
+  +step(art('builder-blue'),tr('Build with a builder','Construye con un constructor'),
+    tr('Select a builder on a node without a building and choose a building. Guard your builders with soldiers.',
+       'Selecciona un constructor en un nodo sin edificios y elige qué construir. Protege a tus constructores con soldados.'))
+  +`<div class="buildings">
+    ${building('farm',tr('Farm','Granja'),tr('+1 food per turn. +2 on wheat.','+1 de comida por turno. +2 en trigo.'))}
+    ${building('mine',tr('Mine','Mina'),tr('+1 stone per turn. +2 on rock.','+1 de piedra por turno. +2 en roca.'))}
+    ${building('fort',tr('Fortress','Fortaleza'),tr('+2 shields per defender.','+2 escudos por defensor.'))}
+    ${building('bar',tr('Barracks','Cuartel'),tr('+1 shield per defender. Can train one soldier per turn.','+1 escudo por defensor. Puede entrenar a un soldado por turno.'))}
+  </div>`;
+}
 // Bind static labels once. Dynamic labels are regenerated by draw().
 const labels=[];
 function visitLabels(root,visit){
@@ -789,7 +800,7 @@ function setLanguage(lang){
   document.documentElement.lang=lang;
   language.value=lang;
   $('language-flag').textContent=language.selectedOptions[0].textContent.split(' ')[0];
-  rules.innerHTML=ruleText[lang];
+  rules.innerHTML=tutorial(lang);
   for(const [node,key,en] of labels)node[key]=lang==='es'?translate(en):en;
 }
 let initialLanguage='en';
