@@ -96,8 +96,8 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 .unit-card{position:relative;display:flex}
 #dock .unit-card > button{border-radius:12px}
 #dock .unit-card:has(.unit-count) > button{padding-bottom:34px}
-.unit-count{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:2px;color:#fff;border-top:1px solid #fff4}
-#dock .unit-count button{min-height:32px;font-size:18px;background:transparent;color:inherit;box-shadow:none}
+.unit-count{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:41px 1fr 41px;pointer-events:none;align-items:center;text-align:center;gap:2px;color:#fff;border-top:1px solid #fff4}
+#dock .unit-count button{pointer-events:auto;flex:none;min-height:32px;font-size:18px;background:transparent;color:inherit;box-shadow:none}
 #dock .unit-count button:focus-visible{outline-offset:-2px}
 #orders{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 #orders li{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding-left:12px;min-height:44px;font-weight:600;font-size:15px}
@@ -225,9 +225,9 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 #dock .unit-card{min-width:80px}
 #dock .unit-card:has(.unit-count){flex:2;min-width:184px}
 #dock .unit-card:has(.unit-count)>button{padding:2px 42px}
-#dock .unit-count{inset:1px;display:flex;justify-content:space-between;border:0;pointer-events:none}
+#dock .unit-count{inset:1px;display:flex;justify-content:space-between;border:0}
 #dock .unit-count b{display:none}
-#dock .unit-count button{pointer-events:auto;width:41px;min-height:44px;background:#ffffff0d;font-size:21px}
+#dock .unit-count button{width:41px;min-height:44px;background:#ffffff0d;font-size:21px}
 #dock .unit-count button:first-child{border-radius:11px 0 0 11px;border-right:1px solid #ffffff30}
 #dock .unit-count button:last-child{border-radius:0 11px 11px 0;border-left:1px solid #ffffff30}
 .mobile-picked{display:inline}
@@ -1162,16 +1162,17 @@ function panel(){
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
     +recruit('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',c,off||!c&&!afford('soldier',back))+recruit('builder','builder','Builder',x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
   let h='';
-  if(picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
+  const movingBuilder=selT==='builder'&&units.some(u=>picked.has(u.id)&&plan.ord[u.id]?.to!=null);
+  if(!movingBuilder&&picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
-  if(b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
+  if(!movingBuilder&&b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
   const commands=$('commands-empty');
   commands.hidden=!$('nx').hidden||!!h;
   const routes=new Map();
   if(!commands.hidden)for(const u of units){
     const to=plan.ord[u.id]?.to;
-    if(u.p!==ME||to==null||(picked.size&&u.t!==selT))continue;
+    if(u.p!==ME||to==null||!picked.has(u.id))continue;
     const key=u.t+','+to;
     if(!routes.has(key))routes.set(key,{type:u.t,to,ids:[]});
     routes.get(key).ids.push(u.id);
