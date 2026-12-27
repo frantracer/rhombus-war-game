@@ -788,8 +788,8 @@ function tutorial(lang){
     tr('Collect 3 food or 3 stone, or train a soldier or builder. The castle repeats your order while you can afford it.',
        'Recoge 3 de comida o 3 de piedra, o entrena a un soldado o constructor. El castillo repite la orden mientras tengas recursos.'))
   +step(art('soldier-blue')+'<span>→</span>',tr('2. Move your units','2. Mueve tus unidades'),
-    tr('Tap a unit, then its destination. It moves one node per turn until it arrives. Tap its arrow to cancel.',
-       'Pulsa una unidad y luego su destino. Avanza un nodo por turno hasta llegar. Pulsa su flecha para cancelar.'))
+    tr('Tap a node, select a unit in the panel, then tap its destination. It moves one node per turn until it arrives. Tap its arrow to cancel.',
+       'Pulsa un nodo, selecciona una unidad en el panel y luego pulsa su destino. Avanza un nodo por turno hasta llegar. Pulsa su flecha para cancelar.'))
   +step(art('soldier-blue')+art('soldier-red'),tr('3. End turn','3. Pulsa Fin de turno'),
     tr('Both sides move together. Soldiers fight when they meet or cross paths. Without defenses, each soldier takes down one opponent.',
        'Ambos bandos se mueven a la vez. Los soldados luchan al encontrarse o cruzarse. Sin defensas, cada soldado elimina a un rival.'))
@@ -1321,7 +1321,11 @@ board.addEventListener('click',e=>{
     return;
   }
   if(f('x')!=null)return cancel(f('x'));if(f('b')!=null)return drill(+f('b'));
-  if(f('k')!=null){const[n,t]=f('k').split(',');return picked.size&&targets().includes(+n)?move(+n):grab(+n,t)}
+  if(f('k')!=null){
+    const [n,t]=f('k').split(',');
+    if(matchMedia('(max-width:999px)').matches)return choose(+n);
+    return picked.size&&targets().includes(+n)?move(+n):grab(+n,t);
+  }
   if(f('n')!=null)return choose(+f('n'));
 });
 function clearRally(flag){
