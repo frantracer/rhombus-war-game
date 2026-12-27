@@ -1298,7 +1298,7 @@ function grab(n,t){ // select every unit of one kind on a node, free ones first;
   picked=new Set((free.length?free:all).map(u=>u.id));draw();
 }
 function move(n){playEffect('order');for(const i of picked)plan.ord[i]={to:n};stop();draw()}
-function cancel(x){if(x[0]=='b')return drill(+x.slice(1));playEffect('cancel');if(x=='nx')plan.nx=fresh().nx;else for(const i of x.split(','))delete plan.ord[i];draw()}
+function cancel(x){if(x[0]=='b')return drill(+x.slice(1));playEffect('cancel');if(x=='nx')plan.nx=fresh().nx;else{for(const i of x.split(','))delete plan.ord[i];stop()}draw()}
 const drill=n=>{
   if(plan.tr.includes(n)){plan.tr=plan.tr.filter(m=>m!=n);playEffect('cancel')}
   else if(afford('soldier')){plan.tr.push(n);playEffect('recruit')}
