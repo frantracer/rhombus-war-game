@@ -25,7 +25,7 @@ Open `index.html` in a modern browser. Keep the `assets/` directory next to the 
 | **Soldiers** | 1 life each. They trade one for one, whether they meet on a node or cross each other on a path. Soldiers kill builders that have no soldiers defending them. |
 | **Builders** | Pumpkin orange builder shields only protect against other builders. Blue shields mark soldiers. A builder builds on the node it stands on. |
 | **Fortress** (6 stone) | The owner's soldiers have 3 life inside. |
-| **Barracks** (4 stone) | All of the owner's units get +1 life inside. It can also train one extra soldier per turn. |
+| **Barracks** (4 stone) | All of the owner's units get +1 life inside. Each active barracks trains one soldier per turn until canceled. If you cannot afford all castle and barracks recruits together, all barracks stop training. |
 | **Farm** (3 stone) / **Mine** (3 food) | Farms require wheat fields and produce 2 food per turn. Mines require rock and produce 2 stone per turn. |
 | **Capture** | When enemy soldiers take a node, any building there is destroyed. |
 

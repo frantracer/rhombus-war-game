@@ -8,7 +8,7 @@ const game=new Function('localStorage',engine+ `
 const ME=0,draw=()=>{};
 `+ui.slice(ui.indexOf('const fresh='),ui.indexOf('const slow='))+
 ui.slice(ui.indexOf('const KEY='),ui.indexOf('// Trim the outer margin'))+
-'} return {newGame,canBuildAt,resolve,emptyPlan,boot,state}')({getItem:()=>null});
+'} return {newGame,canBuildAt,resolve,emptyPlan,boot,state,nextPlan}')({getItem:()=>null});
 
 test('both castles reject construction, ordinary tiles allow it',()=>{
   const s=game.newGame();
@@ -66,4 +66,23 @@ test('invalid boards are ignored and legacy saves retain valid orders',()=>{
   assert.equal(saved.S.sites.length,25);
   assert.deepEqual(saved.plan,{ord:{1:{to:2}},tr:[],nx:{k:'soldier',c:1}});
   assert.deepEqual(saved.log,[{t:1,m:'<span class="e m">castle</span>'}]);
+});
+
+test('barracks repeat together within the combined castle and barracks budget',()=>{
+  const S=game.newGame();
+  for(const n of [1,2])S.b[n]={p:0,t:'bar'};
+  S.f[0]=9;
+  S.s[0]=3;
+  game.boot({S,lastNexus:{k:'soldier',c:1}});
+  const board=game.state().S;
+  assert.deepEqual(game.nextPlan([1,2]).tr,[1,2]);
+  assert.deepEqual(game.nextPlan([2]).tr,[2]);
+  assert.deepEqual(game.nextPlan([]).tr,[]);
+  board.f[0]=8;
+  assert.deepEqual(game.nextPlan([1,2]).tr,[]);
+  board.f[0]=9;
+  board.s[0]=2;
+  assert.deepEqual(game.nextPlan([1,2]).tr,[]);
+  board.b[1]=null;
+  assert.deepEqual(game.nextPlan([1,2]).tr,[2]);
 });
