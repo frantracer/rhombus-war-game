@@ -58,12 +58,12 @@ text{font-family:"system-ui","Arial Black",sans-serif}
   <path d="M4 21 20 4 30 15Q17 14 6 23Z" fill="#fff" opacity=".32"/>
   <path d="M12 16v9l8 6 8-6v-9l-5 4-3-7-3 7Z" fill="#ffe39a"/>
 </svg>Rhombus War</h1>
+<div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div>
 <button id="menu" data-open="dMenu" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" stroke-width="2"/></svg>Menu</button></header>
 <div class="score"><div class="side" id="s0"></div><div class="side r" id="s1"></div>
 </div>
 <div id="over" hidden aria-live="polite"><div id="result"></div><button id="play-again">New game</button></div>
 <svg id="board" viewBox="0 0 924 924" role="group" aria-label="Game map"></svg>
-<div id="turn" class="big"><span id="tn"></span><button id="go">End turn</button></div>
 </section>
 <style>
 #panel{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:12px;align-content:start}
@@ -211,7 +211,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 #orders button{padding:0 4px}
 }
 @media(max-width:999px){
-.caption{display:none}
+#panel > .caption{display:none}
 .game-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .game-header .brand{margin:0;gap:6px;font-size:15px;letter-spacing:1px}
 .game-header .brand svg{width:24px;height:28px}
@@ -231,8 +231,9 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 #dock .unit-count button:first-child{border-radius:11px 0 0 11px;border-right:1px solid #ffffff30}
 #dock .unit-count button:last-child{border-radius:0 11px 11px 0;border-left:1px solid #ffffff30}
 .mobile-picked{display:inline}
-#turn{align-self:center;flex:none;margin:4px 0 12px;gap:10px;font-size:15px}
+#tn{display:none}
 #go:after{display:none}
+.game-header #go{white-space:nowrap;margin-inline:4px}
 .side header b,.hp,.own li{font-size:12px}
 #node-info{padding:0}
 }
@@ -257,7 +258,6 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .language-picker:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 @media(min-width:1000px){html:lang(es) .score:before{content:'Ejércitos'}}
 @media(max-width:480px){
- #turn{justify-content:center}
  .language-picker{width:34px;font-size:19px}
  #go{font-size:13px;padding:0 5px}
 }
@@ -358,7 +358,8 @@ dialog::backdrop{background:#030614bb}
 #dRules .buildings div{text-align:center;background:#0d1929;border-radius:8px;padding:10px;font-size:14px}
 #sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .waves{display:none}
 @media(max-width:370px){
-  #turn{gap:2px;padding:0;font-size:12px}
+  .game-header .brand{font-size:13px;letter-spacing:0}
+  .game-header .brand svg{display:none}
   #go{padding:0 3px;font-size:12px}
 }
 </style>
