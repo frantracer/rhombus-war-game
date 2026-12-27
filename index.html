@@ -457,7 +457,8 @@ function rallyPoints(state,n){
   return b?.p===0&&b.t==='bar'?b.rally:null;
 }
 const validNode=n=>Number.isInteger(n)&&n>=0&&n<NODES.length;
-const canBuildAt=(s,n)=>validNode(n)&&!HOME.includes(n)&&!s.b[n];
+const canBuildAt=(s,n,type)=>validNode(n)&&!HOME.includes(n)&&!s.b[n]&&
+  (type==null||type==='fort'||type==='bar'||s.sites[n]===type);
 function resolve(S0,plans){
   const S=copy(S0),ev={moves:[],cross:[],fights:[],built:[],lostB:[],hits:[0,0],trained:[null,null],harvest:[null,null],extra:[0,0]};
   const kill=(us,k)=>{for(const u of us.slice(0,k))u.dead=true};
@@ -490,7 +491,7 @@ function resolve(S0,plans){
   // building finishes after moving and before the fights, so a new fortress or barracks already protects
   const jobs=[];for(const p of[0,1])for(const[i,o]of Object.entries(plans[p].ord))if(o.build)jobs.push({p,t:o.build,n:S0.u.find(u=>u.id==i)?.n});
   for(const j of jobs){
-    if(canBuildAt(S0,j.n)&&!sold(S0,1-j.p,j.n).length&&!jobs.some(k=>k!=j&&k.n==j.n))ev.built.push(j);
+    if(canBuildAt(S0,j.n,j.t)&&!sold(S0,1-j.p,j.n).length&&!jobs.some(k=>k!=j&&k.n==j.n))ev.built.push(j);
     else{S.f[j.p]+=COST[j.t].f;S.s[j.p]+=COST[j.t].s} // blocked: refund
   }
   for(const j of ev.built)S.b[j.n]={t:j.t,p:j.p};
@@ -802,8 +803,8 @@ function tutorial(lang){
     tr('Select a builder on a node without a building and choose a building.',
        'Selecciona un constructor en un nodo sin edificios y elige qué construir.'))
   +`<div class="buildings">
-    ${building('farm',tr('Farm','Granja'),tr('+1 food per turn. +2 on wheat.','+1 de comida por turno. +2 en trigo.'))}
-    ${building('mine',tr('Mine','Mina'),tr('+1 stone per turn. +2 on rock.','+1 de piedra por turno. +2 en roca.'))}
+    ${building('farm',tr('Farm','Granja'),tr('Wheat fields only. +2 food per turn.','Solo en campos de trigo. +2 de comida por turno.'))}
+    ${building('mine',tr('Mine','Mina'),tr('Rock nodes only. +2 stone per turn.','Solo en nodos de roca. +2 de piedra por turno.'))}
     ${building('fort',tr('Fortress','Fortaleza'),tr('+2 shields per defender.','+2 escudos por defensor.'))}
     ${building('bar',tr('Barracks','Cuartel'),tr('+1 shield per defender. Can train one soldier per turn.','+1 escudo por defensor. Puede entrenar a un soldado por turno.'))}
   </div>`;
@@ -1165,7 +1166,7 @@ function panel(){
   let h='';
   const movingBuilder=selT==='builder'&&units.some(u=>picked.has(u.id)&&plan.ord[u.id]?.to!=null);
   if(!movingBuilder&&picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
-    h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
+    h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||!canBuildAt(S,n,k)||cur!=k&&!afford(k,bk))).join('')}
   if(!movingBuilder&&b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
   const commands=$('move-commands');
@@ -1364,7 +1365,7 @@ $('nx').onclick=e=>{const a=e.target.closest('button')?.dataset.a,x=plan.nx;if(!
   else plan.nx=x.k==a?fresh().nx:{k:a,c:1};
   playEffect(plan.nx.k!==a?'cancel':a==='food'||a==='stone'?a:'recruit');
   draw()};
-$('bld').onclick=e=>{if(e.target.closest('#a-drill'))return idle()&&drill(sel);const k=e.target.closest('button')?.dataset.a?.slice(2);if(!k||!idle())return;
+$('bld').onclick=e=>{if(e.target.closest('#a-drill'))return idle()&&drill(sel);const k=e.target.closest('button')?.dataset.a?.slice(2);if(!k||!idle()||!canBuildAt(S,sel,k))return;
   const bs=mineAt(sel).filter(u=>u.t=='builder'),u=bs.find(u=>plan.ord[u.id]?.build)||bs.find(u=>picked.has(u.id));
   playEffect(plan.ord[u.id]?.build==k?'cancel':'build');
   if(plan.ord[u.id]?.build==k)delete plan.ord[u.id];else plan.ord[u.id]={build:k};stop();draw()};
@@ -1581,7 +1582,7 @@ function restorePlan(p){
     if(u.p!==ME)continue;
     const o=p.ord?.[u.id];
     if(validNode(o?.to))next.ord[u.id]={to:o.to};
-    else if(u.t==='builder'&&canBuildAt(S,u.n)&&!building.has(u.n)&&
+    else if(u.t==='builder'&&canBuildAt(S,u.n,o?.build)&&!building.has(u.n)&&
       ['farm','mine','fort','bar'].includes(o?.build)){
       next.ord[u.id]={build:o.build};
       building.add(u.n);

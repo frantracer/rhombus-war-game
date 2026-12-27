@@ -26,7 +26,7 @@ Open `index.html` in a modern browser. Keep the `assets/` directory next to the 
 | **Builders** | Pumpkin orange builder shields only protect against other builders. Blue shields mark soldiers. A builder builds on the node it stands on. |
 | **Fortress** (6 stone) | The owner's soldiers have 3 life inside. |
 | **Barracks** (4 stone) | All of the owner's units get +1 life inside. It can also train one extra soldier per turn. |
-| **Farm** (3 stone) / **Mine** (3 food) | +1 food or stone per turn, or +2 when built on a wheat field or a rock. |
+| **Farm** (3 stone) / **Mine** (3 food) | Farms require wheat fields and produce 2 food per turn. Mines require rock and produce 2 stone per turn. |
 | **Capture** | When enemy soldiers take a node, any building there is destroyed. |
 
 Unit costs: a soldier costs 3 food and 1 stone, and a builder costs 4 food. Each side starts with 6 food, 4 stone, one soldier and one builder.

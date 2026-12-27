@@ -16,9 +16,23 @@ test('both castles reject construction, ordinary tiles allow it',()=>{
     s.u[1].n=n;
     s.u=s.u.filter(u=>u.p===0);
     const p=game.emptyPlan();
-    p.ord[2]={build:'farm'};
+    p.ord[2]={build:'bar'};
     assert.equal(game.canBuildAt(s,n),n===1);
     assert.equal(game.resolve(s,[p,game.emptyPlan()]).ev.built.length,n===1?1:0);
+  }
+});
+
+test('farms require wheat and mines require rock at planning and resolution',()=>{
+  const s=game.newGame();
+  s.u[1].n=1;
+  for(const site of [null,'farm','mine']){
+    s.sites[1]=site;
+    for(const build of ['farm','mine']){
+      const plan=game.emptyPlan();
+      plan.ord[2]={build};
+      assert.equal(game.canBuildAt(s,1,build),site===build);
+      assert.equal(game.resolve(s,[plan,game.emptyPlan()]).ev.built.length,site===build?1:0);
+    }
   }
 });
 
