@@ -212,7 +212,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 }
 @media(max-width:999px){
 #panel > .caption{display:none}
-#board [data-b]{pointer-events:none}
+#board :is([data-b],[data-x]){pointer-events:none}
 .game-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .game-header .brand{margin:0;gap:6px;font-size:15px;letter-spacing:1px}
 .game-header .brand svg{width:24px;height:28px}
@@ -789,8 +789,8 @@ function tutorial(lang){
     tr('Collect 3 food or 3 stone, or train a soldier or builder. The castle repeats your order while you can afford it.',
        'Recoge 3 de comida o 3 de piedra, o entrena a un soldado o constructor. El castillo repite la orden mientras tengas recursos.'))
   +step(art('soldier-blue')+'<span>→</span>',tr('2. Move your units','2. Mueve tus unidades'),
-    tr('Tap a node, select a unit in the panel, then tap its destination. It moves one node per turn until it arrives. Tap its arrow to cancel.',
-       'Pulsa un nodo, selecciona una unidad en el panel y luego pulsa su destino. Avanza un nodo por turno hasta llegar. Pulsa su flecha para cancelar.'))
+    tr('Tap a node, select a unit in the panel, then tap its destination. It moves one node per turn until it arrives. To cancel, select the unit again and tap Cancel.',
+       'Pulsa un nodo, selecciona una unidad en el panel y luego pulsa su destino. Avanza un nodo por turno hasta llegar. Para cancelar, vuelve a seleccionar la unidad y pulsa Cancelar.'))
   +step(art('soldier-blue')+art('soldier-red'),tr('3. End turn','3. Pulsa Fin de turno'),
     tr('Both sides move together. Soldiers fight when they meet or cross paths. Without defenses, each soldier takes down one opponent.',
        'Ambos bandos se mueven a la vez. Los soldados luchan al encontrarse o cruzarse. Sin defensas, cada soldado elimina a un rival.'))
@@ -1170,10 +1170,10 @@ function panel(){
   $('nx').innerHTML=btn('food','food','Food',chip('food','+'+HARVEST),x.k=='food',off)+btn('stone','stone','Stone',chip('stone','+'+HARVEST),x.k=='stone',off)
     +recruit('soldier','soldier',c>1?`Soldier ×${c}`:'Soldier',c,off||!c&&!afford('soldier',back))+recruit('builder','builder','Builder',x.k=='builder',off||x.k!='builder'&&!afford('builder',back));
   let h='';
-  const movingBuilder=selT==='builder'&&units.some(u=>picked.has(u.id)&&plan.ord[u.id]?.to!=null);
-  if(!movingBuilder&&picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
+  const movingUnit=units.some(u=>picked.has(u.id)&&plan.ord[u.id]?.to!=null);
+  if(!movingUnit&&picked.size&&selT=='builder'&&canBuildAt(S,n)){const cur=mineAt(n).map(u=>plan.ord[u.id]?.build).find(Boolean),bk=cur?COST[cur]:undefined;
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||!canBuildAt(S,n,k)||cur!=k&&!afford(k,bk))).join('')}
-  if(!movingBuilder&&b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
+  if(!movingUnit&&b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
   const commands=$('move-commands');
   const hasActions=!$('nx').hidden||!!h;
