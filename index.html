@@ -86,13 +86,13 @@ text{font-family:"system-ui","Arial Black",sans-serif}
 #dock .acts .c svg{width:12px;height:14px}
 #dock .acts .c{margin:0 1px 0 0}
 #dock .acts svg.shield{width:26px;height:24px;vertical-align:middle}
-#node-units,#units-empty{height:88px}
-#units-empty:not([hidden]){display:grid;place-items:center}
+#node-units{height:88px}
+#dock .menu-empty{width:100%;height:48px;font-weight:800}
 #units .ordered,.unit-card.ordered>button>svg{opacity:.65}
 .mobile-picked{display:none}
-#dock #commands-empty:not([hidden]){display:flex;align-items:center;justify-content:safe center;width:100%;height:48px;margin:0;padding:0;gap:6px;overflow-x:auto;scrollbar-width:none}
-#commands-empty button{flex:none;background:transparent;font-weight:700;white-space:nowrap}
-#commands-empty strong{color:var(--gold);text-decoration:underline;margin-left:6px}
+#dock #move-commands:not([hidden]){display:flex;align-items:center;justify-content:safe center;width:100%;height:48px;margin:0;padding:0;gap:6px;overflow-x:auto;scrollbar-width:none}
+#move-commands button{flex:none;background:transparent;font-weight:700;white-space:nowrap}
+#move-commands strong{color:var(--gold);text-decoration:underline;margin-left:6px}
 .unit-card{position:relative;display:flex}
 #dock .unit-card > button{border-radius:12px}
 #dock .unit-card:has(.unit-count) > button{padding-bottom:34px}
@@ -205,7 +205,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 #dock .acts button{min-height:66px}
 #dock .acts button>svg{width:31px;height:31px}
 #dock .unit-count button{min-height:32px}
-#node-units,#units-empty{height:auto}
+#node-units{height:auto}
 #mine{border-top:1px solid #ffffff21;padding-top:16px}
 #orders li{font-size:13px;padding:6px 10px}
 #orders button{padding:0 4px}
@@ -217,7 +217,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
 .game-header .brand svg{width:24px;height:28px}
 #panel{border:0;box-shadow:none}
 #dock{background:var(--card);grid-template-rows:34px 48px 48px;gap:4px;padding:5px 7px max(5px,env(safe-area-inset-bottom))}
-#node-units,#units-empty{height:auto}
+#node-units{height:auto}
 #dock .menu-row{min-height:48px}
 #dock .menu-empty{padding:4px;font-size:13px}
 #dock .node-details{overflow:auto;align-content:safe center}
@@ -295,8 +295,8 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   #node-info{justify-content:center}
   .node-symbol{width:30px;height:30px}
 }
-#orders li,.menu-empty{background:#0d1929;border:2px solid var(--lead);border-radius:5px}
-#menu,#side button,.language-picker,.acts button,.top button,#levels button,#play-again{
+#orders li,#move-commands{background:#0d1929;border:2px solid var(--lead);border-radius:5px}
+#menu,#side button,.language-picker,.acts button,.menu-empty,.top button,#levels button,#play-again{
   background:var(--glass),#24476a;color:#fff9e6;border:2px solid var(--lead);
   border-radius:6px;box-shadow:inset 0 0 0 1px #77b9c9;
   text-shadow:0 1px 3px #000;
@@ -325,7 +325,7 @@ main{max-width:1680px;padding:0 2vw 18px;grid-template-columns:clamp(210px,19vw,
   background:var(--glass),#175e61;color:#fff5ce;
   box-shadow:inset 0 0 0 3px #ffd361;
 }
-#dock .acts button:disabled{filter:saturate(.35)}
+#dock .acts button:disabled,#dock .menu-empty:disabled{filter:saturate(.35)}
 button:enabled:focus-visible{outline:3px solid #fff3a0;outline-offset:1px}
 dialog .top{background:var(--frieze),#121f32;padding-top:28px;border-bottom:2px solid #b68b49}
 dialog::backdrop{background:#030614bb}
@@ -368,12 +368,13 @@ dialog::backdrop{background:#030614bb}
 <div class="node-details"><p id="node-info">Select a location on the map</p></div>
 <div class="menu-row">
 <div id="node-units" class="acts" role="group" aria-label="Units on this node"></div>
-<p id="units-empty" class="menu-empty">No units</p>
+<button id="units-empty" class="menu-empty" disabled>No units</button>
 </div>
 <div class="menu-row">
 <div id="nx" class="acts" role="group" aria-label="Castle order"></div>
 <div id="bld" class="acts" role="group" aria-label="Build here"></div>
-<p id="commands-empty" class="menu-empty" hidden>No commands</p>
+<button id="commands-empty" class="menu-empty" disabled hidden>No commands</button>
+<div id="move-commands" hidden></div>
 </div>
 </div>
 <div id="mine"><h2 style="font-size:20px;margin-bottom:6px">Your orders</h2><ul id="orders"></ul></div>
@@ -1067,7 +1068,7 @@ function draw(){
   if(foc!=null)board.querySelector(`[data-n="${foc}"]`)?.focus({preventScroll:true});
   hud();panel();
   if(document.documentElement.lang==='es'){
-    for(const id of ['s0','s1','tn','go','board','node-info','node-units','commands-empty','nx','bld','orders','result','log'])
+    for(const id of ['s0','s1','tn','go','board','node-info','node-units','move-commands','nx','bld','orders','result','log'])
       visitLabels($(id),(node,key)=>node[key]=translate(node[key]));
   }
 }
@@ -1167,10 +1168,10 @@ function panel(){
     h=[['farm','Farm'],['mine','Mine'],['fort','Fortress'],['bar','Barracks']].map(([k,t])=>btn('b-'+k,k,t,price(k),cur==k,off||cur!=k&&!afford(k,bk))).join('')}
   if(!movingBuilder&&b?.t=='bar'&&b.p==ME){const on=plan.tr.includes(n);h=recruit('drill','soldier',on?'Training':'Train soldier',on,off||!on&&!afford('soldier'))}
   $('bld').innerHTML=h;
-  const commands=$('commands-empty');
-  commands.hidden=!$('nx').hidden||!!h;
+  const commands=$('move-commands');
+  const hasActions=!$('nx').hidden||!!h;
   const routes=new Map();
-  if(!commands.hidden)for(const u of units){
+  if(!hasActions)for(const u of units){
     const to=plan.ord[u.id]?.to;
     if(u.p!==ME||to==null||!picked.has(u.id))continue;
     const key=u.t+','+to;
@@ -1180,7 +1181,9 @@ function panel(){
   commands.innerHTML=Array.from(routes.values(),({type,to,ids})=>{
     const detail=routes.size>1?` ${type==='soldier'?'Soldier':'Builder'} ×${ids.length} → ${NODES[to].name}`:'';
     return `<button data-x="${ids.join(',')}" ${off?'disabled':''}>Moving${detail}<strong>Cancel</strong></button>`;
-  }).join('')||'No commands';
+  }).join('');
+  $('commands-empty').hidden=hasActions||routes.size>0;
+  commands.hidden=!routes.size;
   $('orders').innerHTML=orderList();
   if(f&&/^a-/.test(f))$(f)?.focus({preventScroll:true});
   $('go').disabled=off;$('new').disabled=busy;$('go').textContent=busy?'Fighting…':'End turn';
@@ -1341,7 +1344,7 @@ $('node-units').onclick=e=>{
   if(button.dataset.adjust)return resize(+button.dataset.adjust);
   grab(sel,button.dataset.a.split('-').pop());
 };
-$('commands-empty').onclick=e=>{
+$('move-commands').onclick=e=>{
   const button=e.target.closest('button');
   if(button&&!button.disabled&&idle())cancel(button.dataset.x);
 };
