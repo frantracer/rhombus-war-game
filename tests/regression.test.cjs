@@ -86,3 +86,18 @@ test('barracks repeat together within the combined castle and barracks budget',(
   board.b[1]=null;
   assert.deepEqual(game.nextPlan([1,2]).tr,[2]);
 });
+
+test('a selected route stays apart from units crossing next turn',()=>{
+  const draw=new Function('S','plan','picked','sel',`
+const ME=0,HOME=[],UNIT_COLOR={},document={documentElement:{lang:'en'}};
+const at=n=>[n*200,0],badge=(x,y,count)=>'badge:'+count;
+const route=(from,to)=>Array.from({length:to-from},(_,i)=>from+i+1);
+`+ui.slice(ui.indexOf('function arrows('),ui.indexOf('const commandSpot='))+'return arrows()');
+  const S={b:{},u:[{id:1,p:0,t:'soldier',n:0},{id:2,p:0,t:'soldier',n:1}]};
+  const html=draw(S,{ord:{1:{to:2},2:{to:2}}},new Set([1]),0);
+  const shared=html.split('<g data-from=').filter(part=>part.startsWith('"1" data-to="2"'));
+  assert.equal(shared.length,2);
+  assert.equal(shared.filter(part=>part.includes('stroke-dasharray')).length,1);
+  assert.equal(new Set(shared.map(part=>part.match(/ d="([^"]+)"/)[1])).size,2);
+  assert.ok(!html.includes('badge:'));
+});

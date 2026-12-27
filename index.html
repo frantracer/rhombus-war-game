@@ -982,22 +982,26 @@ function arrows(preview=null){
     if(to==null)continue;
     let from=u.n;
     for(const step of route(from,to)){
-      (m[[from,step,u.t]]??=[]).push(u.id);
+      // Later steps of the selected route stay apart from next turn's crossings.
+      (m[[from,step,u.t,from===u.n?'now':'later']]??=[]).push(u.id);
       if(!selected)break;
       from=step;
     }
   }
   for(const[k,ids]of Object.entries(m)){
-    const[f,t,ty]=k.split(','),color=UNIT_COLOR[ty];
+    const[f,t,ty,when]=k.split(','),color=UNIT_COLOR[ty];
     const previewStep=ids.some(id=>picked.has(id));
     const opacity=picked.size&&!previewStep&&+t!==sel&&+f!==preview?'.45':'1';
-    const dash=previewStep&&+f!==sel&&ids.every(id=>picked.has(id))?'stroke-dasharray="3 13"':'';
+    const dash=when==='later'?'stroke-dasharray="3 13"':'';
     const a=at(f),b=at(t),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
     // Keep vertical and diagonal arrows on the same screen side as their units.
     const soldier=ty=='soldier',other=soldier?'builder':'soldier';
     const side=dy===0?-1:Math.sign(dy);
-    const opposing=m[[t,f,dy===0?other:ty]];
-    const gap=opposing&&(dx===0?dy>0:dx<0)?46:16;
+    // Arrows on the same side of a path take parallel lanes, moving outward.
+    const has=(...key)=>m[key]?1:0,back=dy===0?other:ty;
+    const outer=dx===0?dy>0:dx<0;
+    const lane=(outer?has(t,f,back,'now')+has(t,f,back,'later'):0)+(when==='later'?has(f,t,ty,'now'):0);
+    const gap=16+30*lane;
     const o=side*(soldier?gap:-gap);
     const q=r=>[a[0]+dx*r-dy/l*o,a[1]+dy*r+dx/l*o];
     // Leave space below the units for shields and above buildings for flags.
